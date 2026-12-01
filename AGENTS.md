@@ -1,6 +1,18 @@
 # Nemosyne engineering agent contract
 
-This is the canonical tool-neutral engineering contract for AI-assisted work in this repository. Tool-specific files such as `CLAUDE.md` and `.github/copilot-instructions.md` must defer to this file instead of restating project facts.
+This is the canonical tool-neutral engineering contract for AI-assisted work in this repository. `CLAUDE.md` and `GEMINI.md` are import-only entry points to this file, not separate instruction sets. Tool-specific review guidance such as `.github/copilot-instructions.md` remains subordinate to this contract.
+
+## Context pickup
+
+Read this contract once, then the current status and next-work sections of `docs/ROADMAP.md`. Use `docs/PROJECT_DOCS_INDEX.md` to locate the active specification and evidence for the assigned task; load only the relevant sections. Read the governing vision when product intent or architecture direction matters. Prefer focused source spans and diffs over repeated full-document reads. Historical plans, audits and working memory do not establish current status or authorise work.
+
+Maintain shared project instructions here. Native `.claude/`, `.codex/` and `.gemini/` settings, hooks, credentials and session state are tool infrastructure, not additional project-policy authorities. Shared skills and memory under `.agents/` remain on-demand supporting material under the local-configuration rules below.
+
+The single source for Nemosyne skills is `.agents/skills/`. Discover applicable skills from their `SKILL.md` names and descriptions, then read only the matching skill bodies and references needed for the task. If the runtime does not discover this directory automatically, read those files directly; importing this contract does not register native skill commands. Use the current repository copy for Nemosyne-specific guidance rather than a same-named global copy. Do not create per-agent skill copies or a `.claude/skills` mirror. Native discovery and command-menu availability must be verified separately from file readability.
+
+## Economical execution
+
+Use deterministic tools for repeatable mechanical work and reserve model reasoning for judgement that needs it. Within an authorised outcome, consider a small reusable tool when its expected verified reuse justifies build, maintenance and qualification cost; tool building does not grant new scope, dependencies or permissions. Prefer compact, source-bound context and tool results with retrievable full artifacts. Measure total cost and owner effort per accepted outcome, including retries and reviews, rather than optimising token counts alone. Estimates, unknown usage and observed savings must remain distinct. Cost optimisation never weakens acceptance criteria, scientific authority, required checks or independent review obligations.
 
 ## Sources of truth
 

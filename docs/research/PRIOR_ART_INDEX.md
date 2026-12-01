@@ -36,6 +36,10 @@ The repository already had a strong seed bibliography and `RESEARCH_PROVENANCE.m
 
 This pass corrects those high-confidence mappings. It deliberately does **not** spray citations onto every standard algorithm or infer derivation from resemblance. Historical Git archaeology, statistical primitives, layout families, interaction techniques, provenance/replay mechanisms, VR comfort rules, calibration methods, dimensionality-reduction quality measures, and non-code assets remain follow-up audit surfaces.
 
+## Delivery tooling mapping
+
+- **INFORMED BY:** GitHub Spec Kit (`github2026speckit`, pinned source linked in references.bib) informed the specification/plan/task lifecycle and reuse-before-build evaluation in RFC0015. Existing Nemosyne RFC/ADR authorities remain controlling. No Spec Kit installation or source-code derivation is claimed.
+
 ## Continual attribution procedure
 
 For every future implementation or research PR:

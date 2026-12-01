@@ -36,3 +36,5 @@ Each ADR contains:
 - [ADR-0011: Controlled Adaptive Representation Intelligence for Full Moneta (FM8)](0011-full-moneta-controlled-adaptive-representation.md) — unifies evidence, context, alternatives, composition, adaptive resolution, search, and research-mode freezing under invariant analytical truth.
 - [ADR-0012: Memory Palace graph authority](0012-memory-palace-graph-authority.md) — retires `MemoryPalaceGraph` as an authority; the aggregate/evidence ledger owns identity and the palace view stays a deterministic projection.
 - [ADR-0013: Minimum Nemosyne architecture and four-subsystem boundary](0013-minimum-nemosyne-architecture.md) — consolidates the product into four core subsystems, adopts a direct deterministic compilation path, and retires/externalizes speculative resident machinery per RFC 0012.
+
+- [ADR-0015: Local delivery control core](0015-local-delivery-control-core.md) — source-bound engineering custody, transactional state and non-executing route/context assessment.
