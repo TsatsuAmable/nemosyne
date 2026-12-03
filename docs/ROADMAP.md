@@ -115,9 +115,10 @@ Validated critical/high findings pre-empt affected feature work. Candidate findi
 
 | Path | Status | Re-open only when |
 | --- | --- | --- |
-| **scriptc native TypeScript** | **DEFERRED FOR QUEST/WEBXR** | A real native CLI/sidecar/tool target exists and T0-T2 demonstrate semantic parity plus material operational benefit. [Plan](roadmap/SCRIPTC_NATIVE_TYPESCRIPT_EVALUATION.md) |
-| **Native Quest/Hexagon escape hatch** | **UNSCHEDULED** | Browser/WASM/render optimizations fail a measured requirement that a native topology can plausibly solve. [Quest SoC report](architecture/QUEST3_SOC_ARCHITECTURE_PERFORMANCE_REPORT.md) |
-| **World-model representation substrate** | **UNSCHEDULED** | A named evidence-triggered problem cannot be solved adequately by the bounded Forma/System-1/System-2 path. |
+| **scriptc** | **DEFERRED FOR QUEST/WEBXR** | Native CLI/sidecar/tool target plus demonstrated T0-T2 parity and operational benefit. [Plan](roadmap/SCRIPTC_NATIVE_TYPESCRIPT_EVALUATION.md) |
+| **Native Quest/Hexagon** | **UNSCHEDULED** | Browser/WASM/render optimization misses a measured requirement native could meet. [Quest SoC report](architecture/QUEST3_SOC_ARCHITECTURE_PERFORMANCE_REPORT.md) |
+| **World-model substrate** | **UNSCHEDULED** | Named evidence-triggered problem beyond bounded Forma/System-1/System-2. |
+| **Forkable metaphors** | **PROPOSED / UNSCHEDULED** | [RFC 0016](rfcs/0016-forkable-metaphors.md): review governed visual authoring before scheduling implementation. |
 
 ## Completed / historical status
 
