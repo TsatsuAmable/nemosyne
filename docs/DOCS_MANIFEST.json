@@ -264,6 +264,24 @@
    "status": "historical",
    "authority": "historical-p1-r2d-c4-pre-implementation-review",
    "owner": "archive"
+  },
+  {
+   "path": "docs/rfcs/0015-nemosyne-delivery-loop.md",
+   "status": "active",
+   "authority": "bounded-delivery-control-core-rfc",
+   "owner": "engineering"
+  },
+  {
+   "path": "docs/work/NEMOSYNE_DELIVERY_CORE_PLAN.md",
+   "status": "active",
+   "authority": "delivery-core-implementation-plan",
+   "owner": "engineering"
+  },
+  {
+   "path": "docs/architecture/decisions/0015-local-delivery-control-core.md",
+   "status": "active",
+   "authority": "local-delivery-control-core-decision",
+   "owner": "engineering"
   }
  ]
 }

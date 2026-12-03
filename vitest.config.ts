@@ -17,6 +17,9 @@ export default defineConfig({
       'tests/smoke',
       'tests/collaboration-browser',
       'modules',
+      // These suites register with node:test; CI runs them in the Node lane.
+      'scripts/tests/check-agent-harness.test.mjs',
+      'tools/delivery-loop/tests/*.test.mjs',
       ...FAST_NODE_TESTS,
       ...UI_ONLY_TESTS,
       ...WASM_TESTS,

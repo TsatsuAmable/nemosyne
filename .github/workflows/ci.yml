@@ -43,6 +43,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test agent harness and delivery control with Node
+        run: |
+          npm run harness:test
+          npm run delivery:test
+
       - name: Prove architecture boundary enforcement
         run: npm run architecture:boundaries:test
 
