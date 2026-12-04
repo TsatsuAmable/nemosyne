@@ -2,16 +2,22 @@
 import { readFileSync, statSync } from 'node:fs';
 import { parseJson } from './json.mjs';
 import { openStore } from './store.mjs';
+import { runFixture } from './runner.mjs';
 import { requireThat, record, text } from './contracts.mjs';
 import { buildContextManifest, assessRoute } from './context.mjs';
 const usage =
-  'delivery <init|record-spec|admit|block|cancel|readmit|status|context|assess-route> --repository-root PATH --repository-identity ORIGIN_URL --state-dir PATH [--input JSON_FILE] [--format json|human]';
+  'delivery <init|migrate|record-spec|admit|block|cancel|readmit|status|context|assess-route|run-fixture|resume-fixture|recover-fixture> --repository-root PATH --repository-identity ORIGIN_URL --state-dir PATH [--input JSON_FILE] [--format json|human]';
 let store;
+let removeSignals = () => {};
 try {
   const [cmd, ...args] = process.argv.slice(2);
   requireThat(
     [
       'init',
+      'migrate',
+      'run-fixture',
+      'resume-fixture',
+      'recover-fixture',
       'record-spec',
       'admit',
       'block',
@@ -38,7 +44,7 @@ try {
   for (const key of ['--repository-root', '--repository-identity', '--state-dir']) text(opts[key]);
   const format = opts['--format'] ?? 'json';
   requireThat(['json', 'human'].includes(format), 'invalid output format');
-  const needsInput = !['init', 'status'].includes(cmd);
+  const needsInput = !['init', 'migrate', 'status'].includes(cmd);
   requireThat(
     needsInput === Object.hasOwn(opts, '--input'),
     needsInput ? 'explicit input file required' : 'input not accepted'
@@ -56,11 +62,28 @@ try {
     repositoryRoot: opts['--repository-root'],
     repositoryIdentity: opts['--repository-identity'],
     create: cmd === 'init',
+    migrate: cmd === 'migrate',
   });
   let result;
   if (cmd === 'init')
     result = { initialized: true, repositoryIdentity: opts['--repository-identity'] };
-  else if (cmd === 'status') result = store.listTasks();
+  else if (cmd === 'migrate') result = { migrated: true, schemaVersion: 2 };
+  else if (['run-fixture', 'resume-fixture'].includes(cmd)) {
+    requireThat(input.command === cmd, 'input command does not match CLI command');
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+    removeSignals = () => {
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
+    };
+    result = await runFixture({ store, envelope: input, signal: controller.signal });
+    if (!result.replay && result.task.storedState !== 'fixture-ready') process.exitCode = 1;
+  } else if (cmd === 'recover-fixture') {
+    requireThat(input.command === cmd, 'input command does not match CLI command');
+    result = store.fixture.recover(input);
+  } else if (cmd === 'status') result = store.listTasks();
   else if (cmd === 'context') {
     record(input, ['taskId', 'selectedSkillNames']);
     text(input.taskId);
@@ -109,5 +132,6 @@ try {
   );
   process.exitCode = 1;
 } finally {
+  removeSignals();
   store?.close();
 }

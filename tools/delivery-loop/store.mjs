@@ -1,10 +1,17 @@
+import { createFixtureTables, fixtureStore } from './fixture-store.mjs';
 import { parseJson } from './json.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, existsSync, realpathSync, lstatSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute, sep, dirname } from 'node:path';
 import { command, receipt, digest, canonical, requireThat } from './contracts.mjs';
 import { checkRepository, checkCommit, currentSource, observeSource } from './sources.mjs';
-export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create = false }) {
+export function openStore({
+  stateDir,
+  repositoryIdentity,
+  repositoryRoot,
+  create = false,
+  migrate = false,
+}) {
   const root = checkRepository(repositoryRoot, repositoryIdentity);
   const state = resolve(stateDir);
   const path = join(state, 'delivery.sqlite');
@@ -30,7 +37,7 @@ export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create
   try {
     db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON');
     const schema = db.prepare('PRAGMA user_version').get().user_version;
-    requireThat(schema === 1 || (schema === 0 && create), 'unsupported state schema');
+    requireThat([1, 2].includes(schema) || (schema === 0 && create), 'unsupported state schema');
     if (schema === 0) {
       db.exec('BEGIN IMMEDIATE');
       try {
@@ -41,7 +48,8 @@ export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create
             CREATE TABLE tasks (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, state TEXT NOT NULL, admission TEXT NOT NULL, detail TEXT NOT NULL);
             CREATE TABLE events (sequence INTEGER PRIMARY KEY, task_id TEXT, revision INTEGER NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, UNIQUE(task_id,revision));
             CREATE TABLE commands (key TEXT PRIMARY KEY, digest TEXT NOT NULL, result TEXT NOT NULL);
-            PRAGMA user_version=1;`);
+            PRAGMA user_version=2;`);
+          createFixtureTables(db);
           db.prepare('INSERT INTO metadata VALUES (?,?)').run(repositoryIdentity, root);
         }
         db.exec('COMMIT');
@@ -55,6 +63,19 @@ export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create
       meta.length === 1 && meta[0].identity === repositoryIdentity && meta[0].root === root,
       'state repository identity/root mismatch'
     );
+    if (migrate && db.prepare('PRAGMA user_version').get().user_version === 1) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        if (db.prepare('PRAGMA user_version').get().user_version === 1) {
+          createFixtureTables(db);
+          db.exec('PRAGMA user_version=2');
+        }
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    }
   } catch (e) {
     db.close();
     throw e;
@@ -89,6 +110,7 @@ export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create
       observation,
       reasons: [...observation.reasons, ...(expired ? ['resource deadline expired'] : [])],
       evidence: { state: 'unverified', requirements: admission.evidenceRequirements },
+      fixtureRun: fixtures.view(row.id),
     };
   }
   function authorize(a) {
@@ -105,7 +127,9 @@ export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create
     );
     return observed;
   }
+  const fixtures = fixtureStore({ db, root, identity: repositoryIdentity, authorize });
   return {
+    fixture: fixtures,
     applyCommand(input) {
       // Snapshot input before transaction; no callbacks or command execution inside mutation.
       const c = command(parseJson(JSON.stringify(input)));
@@ -154,6 +178,7 @@ export function openStore({ stateDir, repositoryIdentity, repositoryRoot, create
             requireThat(row.state !== 'cancelled', 'terminal task');
             a = parseJson(row.admission);
             if (c.command === 'readmit') {
+              requireThat(!fixtures.hasCustody(id), 'unfinished fixture custody');
               requireThat(
                 row.state === 'blocked' || view(row).effectiveState === 'blocked',
                 'readmit requires blocked or stale task'

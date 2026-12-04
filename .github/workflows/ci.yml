@@ -31,6 +31,9 @@ jobs:
       - name: Documentation integrity
         run: npm run docs:check
 
+      - name: Delivery tooling contracts
+        run: npm run delivery:test && npm run harness:test && npm run harness:check
+
       - name: GitHub Actions supply-chain pinning
         run: npm run ci:actions-check
 

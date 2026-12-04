@@ -282,6 +282,18 @@
    "status": "active",
    "authority": "local-delivery-control-core-decision",
    "owner": "engineering"
+  },
+  {
+   "path": "docs/work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md",
+   "status": "active",
+   "authority": "foreground-fixture-runner-plan",
+   "owner": "engineering"
+  },
+  {
+   "path": "docs/architecture/decisions/0016-foreground-fixture-runner.md",
+   "status": "active",
+   "authority": "foreground-fixture-runner-decision",
+   "owner": "engineering"
   }
  ]
 }
