@@ -72,7 +72,7 @@ DSE4 multi-dataset comparison and DSE5 runtime proposal/search remain conditiona
 
 ### Next work and ownership
 
-The roles below route work; they do not assert that an agent has claimed it. Named assignment, claim, branch/worktree, blockers and PR belong in the task queue (OpenRig when configured). Each assignment must cite its roadmap ID and specification. No OpenRig queue or agent roster is established by this document.
+The roles below route work without claiming it. Assignment, branch/worktree, blockers and PR belong in the configured task queue and must cite the roadmap ID/specification. This document establishes no queue or roster.
 
 | ID / priority | Next bounded action and gate | Responsible role | Assignment |
 | --- | --- | --- | --- |
@@ -106,6 +106,7 @@ QCA1, QCA2 and QCA4 may run concurrently only when their files/ownership do not 
 
 | Loop | Status | Authority / rules |
 | --- | --- | --- |
+| **Delivery fixtures** | **PR REVIEW** | [Serial runner qualification](work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md) |
 | **Adversarial Shadow Review (ASR)** | **READY / advisory** | Candidates require independent validation before becoming obligations. [Shadow governance](../governance/shadow/README.md) |
 | **Recursive Falsification Laboratory (RFL)** | **READY / advisory** | Additive falsification only; no production repair/self-adjudication. [Iteration contract](../governance/rfl/iteration-contract.md) |
 

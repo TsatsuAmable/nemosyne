@@ -32,6 +32,8 @@ const pageByAuthority = new Map([
   ['bounded-delivery-control-core-rfc', 'Nemosyne-Delivery-Control-Core-RFC'],
   ['delivery-core-implementation-plan', 'Nemosyne-Delivery-Core-Plan'],
   ['local-delivery-control-core-decision', 'Local-Delivery-Control-Core-ADR'],
+  ['foreground-fixture-runner-plan', 'Foreground-Fixture-Runner-Plan'],
+  ['foreground-fixture-runner-decision', 'Foreground-Fixture-Runner-ADR'],
   ['a27-0-authority-version-decision', 'A27-0-Authority-Version-Decision'],
   ['semantic-snapshot-forma-admission-rfc', 'Semantic-Snapshot-Forma-Admission-RFC'],
   ['product-ux-design-doctrine', 'User-Experience-Design-Doctrine'],

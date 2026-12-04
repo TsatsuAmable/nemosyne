@@ -310,3 +310,75 @@ export function qualification(v) {
   ['taskClasses', 'capabilities', 'dataDestinations', 'evidenceRefs'].forEach((k) => strings(v[k]));
   return v;
 }
+
+export const fixturePhases = ['execution', 'verification', 'review'];
+export const fixtureBehaviours = [
+  'success',
+  'fail',
+  'malformed',
+  'wrong-identity',
+  'hang',
+  'oversized',
+  'delayed-success',
+  'ignore-term',
+];
+export function fixtureCommand(v) {
+  record(v, [
+    'schemaVersion',
+    'repositoryIdentity',
+    'idempotencyKey',
+    'expectedRevision',
+    'command',
+    'payload',
+  ]);
+  version(v);
+  text(v.repositoryIdentity);
+  text(v.idempotencyKey);
+  requireThat(
+    Number.isSafeInteger(v.expectedRevision) && v.expectedRevision >= 1,
+    'invalid fixture revision'
+  );
+  oneOf(v.command, ['run-fixture', 'resume-fixture', 'recover-fixture']);
+  const p = v.payload;
+  record(p, ['taskId', 'runId'], v.command === 'run-fixture' ? ['candidateCommit', 'phases'] : []);
+  text(p.taskId);
+  text(p.runId);
+  if (v.command === 'run-fixture') {
+    hex(p.candidateCommit, 40);
+    record(p.phases, fixturePhases);
+    Object.values(p.phases).forEach((mode) => oneOf(mode, fixtureBehaviours));
+  }
+  return v;
+}
+export function fixtureResult(v, expected) {
+  record(v, [
+    'schemaVersion',
+    'evidenceClass',
+    'taskId',
+    'runId',
+    'attemptId',
+    'generation',
+    'phase',
+    'receiptDigest',
+    'candidateCommit',
+    'requestDigest',
+    'adapterDigest',
+    'outcome',
+  ]);
+  version(v);
+  oneOf(v.evidenceClass, ['fixture-only']);
+  oneOf(v.outcome, ['passed', 'failed']);
+  for (const field of [
+    'taskId',
+    'runId',
+    'attemptId',
+    'generation',
+    'phase',
+    'receiptDigest',
+    'candidateCommit',
+    'requestDigest',
+    'adapterDigest',
+  ])
+    requireThat(v[field] === expected[field], 'fixture result identity mismatch');
+  return v;
+}
