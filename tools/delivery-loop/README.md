@@ -54,3 +54,36 @@ UsageObservation fixtures keep missing dimensions unknown. `sourceReference` is 
 Source observations are point-in-time checks, not filesystem locks. SQLite protects local transaction atomicity; same-UID edits to the checkout/database remain outside its trust model. No candidate-ready/delivered states or evidence ingestion exist. Required CI/review, scientific receipts, roadmap/findings status and human/device qualification retain their existing authorities.
 
 Maintenance owner: Nemosyne engineering. Keep this tool while repeated manual custody/freshness work justifies qualification and maintenance cost. Reassess if unused; retirement must preserve outstanding records. Future runners/schema changes require separate contracts and tests.
+
+## Foreground fixture runner
+
+[ADR0016](../../docs/architecture/decisions/0016-foreground-fixture-runner.md) and the [runner contract](../../docs/work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md) authorise only bundled test subprocesses. `run-fixture` does not select or invoke a real agent. No arbitrary executable, shell command, environment, cwd or provider input is accepted.
+
+New stores use schema v2. For an existing v1 store, explicitly invoke `migrate` with the same three location flags before fixture commands. Core status/custody operations continue to work on v1. Migration is transactional, preserves core records, and refuses unknown schemas; old binaries reject v2. Back up and review real state before authorising a migration; this implementation task migrates temporary test stores only.
+
+`run-fixture --input command.json` takes a closed CommandEnvelope with current expectedRevision and this payload:
+
+```json
+{
+  "taskId": "example",
+  "runId": "owner-selected-fixture-run",
+  "candidateCommit": "FULL_IMMUTABLE_COMMIT_ID",
+  "phases": {
+    "execution": "success",
+    "verification": "success",
+    "review": "success"
+  }
+}
+```
+
+The task must be currently admitted with local resources and read/verify/review actions. Candidate HEAD must be clean, descend from the admitted base, and change only admitted exact paths/directories. No globs. Fixture workers never edit the repository. Each phase result binds task/run/attempt/generation, governing receipt, candidate, request and adapter digest. Adapter revision includes the bundled source bytes and actual Node version. All phases are independent subprocess invocations; execution success cannot supply verification/review evidence.
+
+The fixed behaviour enum supports success/fail/malformed/wrong-identity/hang/oversized/delayed-success/ignore-term for negative controls. Safety ceilings live in runner.mjs and are separate from owner/provider resource policy. Children launch with an explicit empty environment and a private neutral temporary cwd. macOS may inject its own `__CF_USER_TEXT_ENCODING`; no parent credentials or target-checkout path are supplied in stdin/environment/cwd. The bundled module path remains visible through argv/module URLs. This is input minimisation, not an OS sandbox or protection against another same-UID process.
+
+Tasks move through running/verifying/reviewing to **fixture-ready** only. Real evidence stays unverified. Failed, malformed, stale, timed-out or cancelled results never launch the next phase. Raw stdout/stderr is bounded and discarded; records retain identity, fixture result, byte count, a digest of the retained prefix and diagnostics. Oversized-output digests are prefix digests, not claims to hash the full rejected stream. `status` exposes run/attempt state and child/supervisor PIDs; no custody token or transcripts are printed.
+
+SIGINT/SIGTERM and core block/cancel terminate the supervisor's own child, escalate termination after bounded grace and await close before releasing custody. A killed supervisor leaves an active record. Use `recover-fixture` with a command envelope and `{taskId, runId}` only after the recorded supervisor/child are absent; alive or unknown identity refuses. A prepared attempt without PID was never released. Recovery never kills an old recorded PID. It records interrupted/blocked state; it does not restart anything.
+
+`resume-fixture` takes `{taskId, runId}` in a fresh command envelope/current expectedRevision. It retains plan, source, candidate and adapter identity, resumes only the interrupted/failed phase and consumes the original per-task/phase attempt allowance across all run IDs. It cannot replace an uncertain process, extend deadlines or change scope. Source/candidate changes require reviewed readmission and a separate run. No automatic retry occurs.
+
+An exact duplicate start/resume key returns a historical receipt and cannot relaunch. Successful execution exits zero only at fixture-ready; a refused phase returns nonzero with stored diagnostics. A duplicate historical receipt is a read and has no new execution effect. Native adapters, background scheduling, economic measurements, hard process isolation and OpenRig retirement remain later tranches.
