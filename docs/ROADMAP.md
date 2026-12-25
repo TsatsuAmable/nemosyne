@@ -24,7 +24,7 @@ Generic engineering/authority rules remain in [AGENTS.md](../AGENTS.md). The his
 - **P1-TEC / FM0 remains active**. Governed replay/consumer-policy work is substantially landed; remaining evidence-identity, calibration/qualification and downstream evidence-reference closure must remain fail-closed. See [RFC 0009](rfcs/0009-persisted-governed-evidence-replay.md).
 - **UXR0-UXR3 are at bounded software exits. UXR4/UXR5 remain physical-evidence open.** See [UXR programme](roadmap/P1_UXR_SEMANTIC_EFFICIENCY_UX_RUNTIME_AND_VERIFICATION.md) and [Quest validation operations](roadmap/P1_QV_QUEST_VALIDATION_OPERATIONS.md).
 - **Full Moneta remains IMPLEMENTATION PARTIAL.** FM1/FM2 headless and Chromium direct-loop implementation landed (#1020, #1069); human/device validation is open. FM5 failed its proxy value gate (#1024), and DSE6 synthetic evidence cannot establish physical/human/resource claims.
-- **Quest Compute Acceleration is active as a bounded parallel performance lane.** QCA0 captured an operator-accepted Quest 3S engineering baseline; its governed `INVALID_RUN` is unchanged and a corrected physical rerun remains required. QCA1-QCA4 attribution/comparisons remain open. See [QCA index](work/quest-compute/README.md).
+- **Quest Compute Acceleration** runs in parallel when disjoint. QCA0’s operator-accepted Quest 3S baseline remains a governed `INVALID_RUN`. Repeat on hardware. QCA1–QCA4 attribution and comparisons remain open. [QCA index](work/quest-compute/README.md).
 - **Memory Palace authority cleanup is complete:** ADR-0012/#964 retired the duplicate store; the palace projects `InvestigationAggregate`.
 - **scriptc is parked for Quest/WebXR.** It may be reconsidered only for a real native CLI/sidecar/tool deployment with measured benefit. See [scriptc evaluation](roadmap/SCRIPTC_NATIVE_TYPESCRIPT_EVALUATION.md).
 
@@ -39,6 +39,7 @@ FM1/FM2 Chromium journey landed (#1069); human/device evidence still required
 FM5 value gate failed -> advisory design reassessment before renewed value qualification
 conditional only: DSE4 multi-dataset / DSE5 runtime intelligence
 parallel when disjoint: UXR4/5 physical qualification + QCA physical attribution/controlled probes
+  QCA6-A1 in the next QCA batch (loopback only, independent of the device gates)
 then: P1-WP -> P1-WQ -> PT9/PT10
 ```
 
@@ -72,7 +73,7 @@ DSE4 multi-dataset comparison and DSE5 runtime proposal/search remain conditiona
 
 ### Next work and ownership
 
-The roles below route work without claiming it. Assignment, branch/worktree, blockers and PR belong in the configured task queue and must cite the roadmap ID/specification. This document establishes no queue or roster.
+Roles guide routing only. Record assignment, branch/worktree, blockers and PR in the configured task queue with the roadmap ID and spec.
 
 | ID / priority | Next bounded action and gate | Responsible role | Assignment |
 | --- | --- | --- | --- |
@@ -81,15 +82,16 @@ The roles below route work without claiming it. Assignment, branch/worktree, blo
 | **DSE6 — evidence closure** | Replace synthetic-only completion evidence with the [production/device/human qualification](work/DSE6_QUALIFICATION_BATTERY.md); coordinate shared hardware with UXR/QCA. | Runtime + XR/research qualification specialists | Unassigned |
 | **FM1/FM2** | #1062–#1069 merged; normal Chromium direct-loop path qualified at bounded software exit. Human comprehension and Quest verification remain open. [Detail](work/FM2_RUST_DIRECT_DISTRIBUTION_BINDING_V1.md). | XR + research qualification | Unassigned |
 | **FM5 — revise before promotion** | Reassess failed proxy results under the [value plan](work/FM5_VALUE_QUALIFICATION_PLAN.md); any behavior fix needs its own contract and owner-approved evaluation bar. | Representation + scientific-method specialist | Unassigned |
+| **QCA6-A1 — next batch** | Compare direct and Mac-hosted density reads on [loopback](work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md). No headset required. | Analytical runtime specialist | Unassigned |
 | **QCA0/QCA4 — parallel when disjoint** | Correct governed baseline attribution and compare landed rendering changes on physical Quest; use the [QCA handoff](work/quest-compute/QCA0_BASELINE.md). | Performance specialist + device operator | Unassigned |
 | **UXR4/UXR5 — physical evidence** | Capture remaining attributable interaction/resource/comfort evidence under [Quest operations](roadmap/P1_QV_QUEST_VALIDATION_OPERATIONS.md). | XR qualification specialist + device operator | Unassigned |
 | **UX-HOME — specification review** | Review the detailed stationary-workspace/Home specification under owner-approved [RFC 0014](rfcs/0014-stationary-workspace-and-explicit-home.md); runtime/device qualification is still open. | Product owner + interaction specialist | Unassigned |
 
-One forward implementation tranche remains the default. The owner/lead selects and records it before code work; this table is a dependency/decision backlog, not authorization for all rows to execute concurrently. Specialist roles follow [OWNERSHIP.md](OWNERSHIP.md). Queue state cannot promote roadmap status without the required verification/review evidence.
+The owner/lead records the selected tranche before coding. Listing a task grants no parallel execution rights. Follow [OWNERSHIP.md](OWNERSHIP.md). Promotion requires verification and review evidence regardless of queue state.
 
 ## Quest Compute Acceleration — individual tasks
 
-This replaces scriptc as the immediate Quest-browser optimization experiment. Rust/WASM remains analytical authority and ordinary browser/WebXR deployment remains the default topology.
+Rust/WASM retains analytical authority. Standalone browser/WebXR remains the default.
 
 | ID | Status | Dependency | Task |
 | --- | --- | --- | --- |
