@@ -312,6 +312,24 @@
    "status": "active",
    "authority": "foreground-fixture-runner-decision",
    "owner": "engineering"
+  },
+  {
+   "path": "docs/rfcs/0017-mac-assisted-analysis.md",
+   "status": "active",
+   "authority": "proposed-mac-assisted-analysis-rfc",
+   "owner": "architecture"
+  },
+  {
+   "path": "docs/architecture/MAC_QUEST_ARCHITECTURE.md",
+   "status": "active",
+   "authority": "mac-quest-architecture-proposal",
+   "owner": "architecture"
+  },
+  {
+   "path": "docs/work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md",
+   "status": "active",
+   "authority": "qca6-mac-assisted-analysis-plan",
+   "owner": "engineering"
   }
  ]
 }
