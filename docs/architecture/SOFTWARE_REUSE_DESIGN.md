@@ -4,7 +4,7 @@
 
 ## Design principle
 
-Nemosyne is not a general scientific-visualization toolkit, game engine, distributed scheduler, database or neural-network library. Its differentiated value is the scientific transformation of data into a navigable, explainable and evolving datasphere with investigator-directed discovery. Reuse mature components for standard mechanics and methods. Build the smallest Nemosyne-owned domain glue that makes independent components obey a coherent epistemic contract. Prefer configure → adapter → extend upstream → fork as last resort → bespoke only for a proven gap. Do not replace working commodity libraries merely for uniformity.
+Nemosyne is not a general scientific-visualization toolkit, game engine, distributed scheduler, database or neural-network library. Its differentiated value is the scientific transformation of data into a navigable, explainable and evolving datasphere with investigator-directed discovery. Reuse mature components for standard mechanics and methods. Build the smallest Nemosyne-owned domain glue that makes independent components obey a coherent epistemic contract. Prefer configure → adapter → extend upstream → fork as last resort → bespoke only for a proven gap. Do not replace working commodity libraries merely for uniformity. **Reuse is not the objective; net reduction in engineering burden, or a material capability gain at an acceptable cost, is.** A portfolio of alternatives is not a bill of materials. The incumbent wins by default until the challenger passes the integration economics gate below.
 
 ## Four authority owners; replaceable machinery
 
@@ -43,6 +43,21 @@ Execution backend (inline/worker/native static/Ray/Dask), transport (loopback/WS
 | Model proposal and simulation | ONNX/MLX/PyG, SciPy/Mesa/DoWhy | Learner/model/solver identities, intervention assumptions, materialized outcomes, validation/refusal, grounded vs conjectural |
 | Observation | Rerun, Perfetto, OpenTelemetry | Consent, minimization, trace evidence identity and qualification; derived local recordings disposable |
 
+### Minimum integration topology (progressive commitment)
+
+Choose the weakest sufficient coupling, not a service per library:
+
+| Level | Pattern | Promotion requirement |
+| --- | --- | --- |
+| I0 | Independent reference tool or viewer; manually open an existing bounded export | Useful result, license and no egress; zero production dependencies |
+| I1 | Offline, scriptable import/export using existing versioned artifacts; one owning adapter | Automated fixture, stable IDs, exit/failure handling, reproducible setup; no resident process |
+| I2 | In-process dependency inside the existing owning subsystem, or one explicitly bounded local subprocess invoked on demand | Evidence that I0/I1 cannot satisfy the workload; parity, measured overhead, locked dependencies, lifecycle and rollback |
+| I3 | Resident service, native/remote worker or distributed runtime | Demonstrated need after simpler alternatives; measured latency, isolation, recovery, readiness registry and architecture review |
+
+Start all three external capability groups at I0, moving to I1 only if automation saves meaningful repeated effort. Rerun reads a bounded derived export; VTK/TTK process independently prepared fixtures; OpenUSD composes offline projections and is compared with the existing simple scene/manifest baseline. No Python runtime bundled with the browser, no headset deployment of scientific libraries, no common omnibus SDK, no service bus, no RPC protocol per vendor, no new scheduler or format just to unify these experiments. Reuse the existing ports and artifacts when appropriate; a local executable is not necessarily a service. An external reference can remain useful indefinitely without being adopted.
+
+Prefer the same minimal host environment for compatible offline tools if version/licensing constraints permit; isolate conflicting dependencies rather than coupling their release cycles. Do not assume VTK, TTK, OpenUSD and Rerun can be installed together on the target platform. Each adapter owns translation at a single boundary; avoid pairwise vendor adapters (e.g. USD-to-Rerun-to-VTK chains), canonical-to-vendor-to-canonical round trips in the hot path, and implicit cross-tool identity mapping. Export directly from the governed snapshot or an admitted projection; preserve the canonical identity, units and provenance sidecar.
+
 ### Layered interchange and scientific invariants
 
 Start with one governed dataset and distinct layer IDs. L0 is immutable evidence; no USD prim, material or model latent overwrites it. L1 consumes explicit operations; L2 binds meaning to existing snapshot/graph; L3 includes scenario, time, solver/version and intervention inputs; L4 must consume all L1–L3 as structured references and can propose alternative layout, navigation, metaphor and relations but cannot silently update L0–L3. Every visible data-bearing property resolves back to admitted semantic binding or labeled conjecture and exact version. Optional decorative geometry must never be presented as evidence.
@@ -65,6 +80,22 @@ Hard failures: missing evidence link, identity/replay drift, unbounded memory or
 
 Compare against the incumbent and the simplest alternative; score only after hard gates. Proposed weighted secondary rubric: 30% investigator/scientific value, 25% total maintenance and removable owned code, 20% end-to-end performance/resource cost, 15% portability/operational burden, 10% maturity/support. Score 0–4 with measured or explicitly unknown evidence, not arbitrary numeric ranking now; missing critical data prevents ADOPT. Use the smallest adequate dependency and no permanent forks by default. Report negative results and preserve baselines. All adoption decisions require exact-head independent review and applicable existing FM/TEC/MF/T/DSE, QCA/UXR, study and device gates; no new shortcut.
 
-## Highest-value recommended assembly to test first
+## Integration economics gate (IEG)
 
-Existing Rust/WASM + Arrow and current WebXR + IWSDK/UIkit/three-mesh-bvh; host OpenUSD/glTF scene projection; VTK/TTK/KeplerMapper as scientific geometry/reference tooling; Rerun local spatial debug; existing worker/static dispatcher vs Ray/Dask only when needed; SciPy/Linfa references; explicit simulation (SciPy/Mesa) plus small local structured learned proposer (MLX/ONNX/PyG or llama.cpp). Godot is native embodiment challenger, not a selected replacement. Reassess with real hardware after repair; no claim that M1 can run full world model or that any native engine beats current WebXR.
+This gate is additive to existing scientific, security, performance, licensing, provenance, review and device qualification. It cannot trade away a hard invariant for time savings. Apply it to new and materially expanded dependencies, adapters and service boundaries. Follow [the bounded prototype plan](../work/SOFTWARE_REUSE_PROTOTYPES.md) for evidence and decisions. It is an architecture review/admission requirement, **not** a newly implemented CI check.
+
+Before investment, record a named owner and real capability gap, incumbent (including doing nothing), simplest extension and candidate, coupling tier, target platform, no-cost eligibility, time box, success/failure criteria and reversible exit. Compare like-for-like capability and existing obligations. If the tool does not satisfy independent reference/observer needs with a file or existing artifact, justify progression to tighter coupling separately.
+
+Compare total lifecycle engineering effort over a common 12-month planning horizon, in engineer-hours:
+- Implementation/extension and verification (including qualification, review and retries).
+- Integration: adapters, data conversion/copies, schemas, migration, packaging, builds, CI and debugging across boundaries.
+- Operation and maintenance: setup, upgrades, vulnerability/license/NOTICE work, incident diagnosis, cross-version compatibility, deployment, resource monitoring and human intervention.
+- Exit: replacing the component, migrating persisted artifacts, restoring the incumbent and preserving replay.
+
+Use low/base/high estimates with assumptions, observed prototype hours separately, and scenario bounds for usage/upgrade rates; do not pretend to know future savings. Include release size, new runtimes, dependencies, long-lived processes, new interfaces, operational failure modes and cost/latency per accepted output as explicit non-labor evidence. Record removed and added owned code including adapter/migration code, tests separately; a wrapper around an undiminished implementation saves no production LOC. Do not equate fewer LOC with less engineering effort; do not hide cost by moving it to a new service or language. No paid resource is permitted.
+
+A **replacement** can be recommended for adoption only after hard gates, representative parity, measured integration results and positive conservative net savings: credible lower bound of incumbent lifecycle effort minus credible upper bound of candidate lifecycle effort greater than zero. If that bound is not positive, gather more targeted evidence within an approved budget or retain/defer; uncertainty does not waive the gate. An **incremental capability** with no adequate incumbent can be recommended only after a useful independently evidenced task outcome, an explicitly approved effort/resource ceiling and evidence it beats the simplest feasible build or alternative for that outcome. If economic benefit depends on optimistic estimates, use reference-only, extend existing software or defer; never assume adoption. If a dependency exceeds its time box or adds an unplanned long-lived runtime/authority boundary, stop, record learning and seek a fresh decision rather than expand scope automatically. Reassess after the first qualified use and material upgrade; retire failed or unused integration rather than leave speculative infrastructure.
+
+## Initial minimum stack and sequence
+
+Keep existing Rust/WASM, Arrow, WebXR, IWSDK/UIkit/three-mesh-bvh, existing worker/transport ports and persistence. No renderer, orchestration or data-store migration. Only three external capability groups enter the first experimental shortlist after SR0, one at a time: Rerun local observer (SR11), VTK/TTK offline scientific reference (SR2), and OpenUSD offline layer exchange compared with a simple typed projection (SR3). Rerun first because it can be valuable without runtime coupling; VTK before TTK where a specific compatible topology fixture warrants it; OpenUSD only if a demonstrated composition deficit justifies even the offline experiment. All three may be rejected, retained only as external tools, or adopted in a later focused PR after the gate. The remaining candidate matrix stays a conditional research inventory, not an installation list. Revisit Ray/Dask, alternative engines, inference and simulation dependencies only when the relevant existing frontier reaches a measured need; legitimate feature gaps still require eventual qualified implementation. Reassess with real hardware after repair; no M1 capacity or Quest performance claim.
