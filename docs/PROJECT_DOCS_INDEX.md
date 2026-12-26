@@ -123,3 +123,5 @@ The `harness:check` and `harness:test` scripts in [`package.json`](../package.js
 6. If an active document conflicts with a governing authority, update it, clearly subordinate its operational status to `ROADMAP.md`, or archive it as part of the next touching change.
 7. GitHub Wiki pages are generated projections and must not be edited as independent sources of truth.
 8. Service/deployment/test-readiness debt belongs in `governance/production-readiness.json`; update the generated `PRODUCTION_READINESS.md` with `node scripts/render-production-readiness.mjs --write` rather than maintaining a parallel hand-written status list.
+
+- [Layered Generative Datasphere design](architecture/LAYERED_GENERATIVE_DATASPHERE.md) and [LGD decision roadmap](work/LAYERED_DATASPHERE_ROADMAP.md): enhanced target and gated execution detail.
