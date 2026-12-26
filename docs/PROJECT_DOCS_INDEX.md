@@ -14,6 +14,8 @@ Executable facts such as commands, dependency/tool versions, CI topology, covera
 
 ## Engineering governance
 
+- [Interchangeable compute transport](rfcs/0016-interchangeable-compute-transport.md) — owner-approved direction; technical contract and qualification pending.
+
 - [Foreground fixture runner](work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md) / [ADR0016](architecture/decisions/0016-foreground-fixture-runner.md) — owner-approved rollout step 1: bundled test subprocesses, restart/cancellation and fixture-only evidence. Native adapters and live migration remain separate.
 
 - [`rfcs/0015-nemosyne-delivery-loop.md`](rfcs/0015-nemosyne-delivery-loop.md) - Nemosyne-owned coordination, specification-development and model-routing contracts; bounded control-core implementation approved on 1 December 2026. Later execution/migration remain separate. The linked delivery-core plan excludes native launches and live OpenRig retirement.
