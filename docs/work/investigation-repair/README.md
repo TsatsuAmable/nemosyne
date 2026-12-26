@@ -19,7 +19,7 @@ T01–T04 protect attribution. Keep the previous [FM1/FM2 Chromium exit](../FM1_
 
 ## Delivery order
 
-The first four tasks are the next repair batch within P1-TEC/FM0. T05–T14 remain follow-up work. The order below assumes one implementation at a time. The last column lists technical dependencies. An independent task still needs selection and ownership before work begins.
+T01–T04 remain first within P1-TEC/FM0. The [Moneta and Forma plan](../moneta-forma/README.md#delivery-order) inserts MF01–MF04 after T04 and MF05–MF06 after T06. Keep T07–T14 in order after those tasks. The table below lists dependencies within this review. The [roadmap](../../ROADMAP.md#next-work-and-ownership) controls selection and ownership across both plans.
 
 | Task | Finding | Delivery | Needs |
 |---|---|---|--- |

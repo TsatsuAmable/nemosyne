@@ -230,6 +230,18 @@
    "owner": "archive"
   },
   {
+   "path": "docs/review-plans/MONETA_FORMA_DESIGN_REVIEW_2026-12-26.md",
+   "status": "active",
+   "authority": "moneta-forma-design-review",
+   "owner": "architecture"
+  },
+  {
+   "path": "docs/work/moneta-forma/README.md",
+   "status": "active",
+   "authority": "moneta-forma-repair-plan",
+   "owner": "engineering"
+  },
+  {
    "path": "docs/work/investigation-repair/README.md",
    "status": "active",
    "authority": "investigation-repair-plan",
