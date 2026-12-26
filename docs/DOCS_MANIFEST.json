@@ -8,6 +8,12 @@
  ],
  "documents": [
   {
+   "path": "docs/rfcs/0016-interchangeable-compute-transport.md",
+   "status": "active",
+   "authority": "proposed-interchangeable-compute-transport-contract",
+   "owner": "architecture"
+  },
+  {
    "path": "docs/rfcs/0014-stationary-workspace-and-explicit-home.md",
    "status": "active",
    "authority": "stationary-workspace-target-policy",
