@@ -20,6 +20,10 @@ Those documents remain useful as detailed rationale, historical decision records
 
 ---
 
+**Distributed deployment extension:** [DC0–DC9](../work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md) and [RFC 0016](../rfcs/0016-interchangeable-compute-transport.md) propose heterogeneous compute placement and interchangeable transport while preserving the four subsystems and dual epistemic contract. Native Rust authority parity requires qualification; no change to scientific admission is implied.
+
+**Enhanced Datasphere target:** [Layered Generative Datasphere](LAYERED_GENERATIVE_DATASPHERE.md) specifies the owner-directed layered world vision and proposed integration contracts; technical decisions remain gated by its linked roadmap.
+
 ## 1. Problem and product thesis
 
 Nemosyne exists to help humans extract meaningful understanding from datasets whose scale, dimensionality and machine-generated analytical output can exceed comfortable human symbolic reasoning.

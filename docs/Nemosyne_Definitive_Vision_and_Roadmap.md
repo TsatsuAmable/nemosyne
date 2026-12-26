@@ -8,6 +8,9 @@
 
 **V3.1 consolidation:** the destination established by V3 is unchanged. This revision incorporates the epistemic-governance, evidence-admissibility, benchmark-authority and evidence-tier principles established through the Moneta evidence protocol, MonetaBench/XR experimental work and recursive adversarial research programme. It also removes stale embedded execution sequencing: this document governs what Nemosyne is becoming and the constraints on that destination; `ROADMAP.md` governs current order and completion status.
 
+
+**Owner-approved direction (26 December 2026):** compute transport is interchangeable. Domain semantics and local XR responsiveness must be independent of physical link, protocol and compute-node placement; analytical authority and evidence constraints remain unchanged. See [distributed compute transport RFC](rfcs/0016-interchangeable-compute-transport.md) for the proposed technical contract and qualification gates.
+
 ---
 
 # 1. Executive definition
@@ -140,6 +143,8 @@ DiscoveryEpisode
 
 Validation states include `UNTESTED`, `UNDER_INVESTIGATION`, `SUPPORTED`, `REFUTED`, `INCONCLUSIVE`, and `EXTERNALLY_VALIDATED`.
 
+
+**Enhanced vision (26 December 2026):** Nemosyne aims to embody information as a persistent, navigable Datasphere inspired by Neuromancer and Hyperion. Procedural, semantic and dynamic worlds remain independently inspectable and superimposable substrates for neural synthesis, with evidence and conjecture distinguished. See [target design](architecture/LAYERED_GENERATIVE_DATASPHERE.md) and [decision roadmap](work/LAYERED_DATASPHERE_ROADMAP.md). This expands the target, not the qualified capability claims.
 
 ## 3.1 Dual epistemic contracts: reproducible findings and preserved perception
 

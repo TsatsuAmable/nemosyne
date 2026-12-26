@@ -14,6 +14,8 @@ Executable facts such as commands, dependency/tool versions, CI topology, covera
 
 ## Engineering governance
 
+- [Interchangeable compute transport](rfcs/0016-interchangeable-compute-transport.md) — owner-approved direction; technical contract and qualification pending.
+
 - [Foreground fixture runner](work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md) / [ADR0016](architecture/decisions/0016-foreground-fixture-runner.md) — owner-approved rollout step 1: bundled test subprocesses, restart/cancellation and fixture-only evidence. Native adapters and live migration remain separate.
 
 - [`rfcs/0015-nemosyne-delivery-loop.md`](rfcs/0015-nemosyne-delivery-loop.md) - Nemosyne-owned coordination, specification-development and model-routing contracts; bounded control-core implementation approved on 1 December 2026. Later execution/migration remain separate. The linked delivery-core plan excludes native launches and live OpenRig retirement.
@@ -32,6 +34,8 @@ Executable facts such as commands, dependency/tool versions, CI topology, covera
 - [`architecture/decisions/README.md`](architecture/decisions/README.md) - accepted Architecture Decision Records.
 
 ## Implementation and engineering reference
+
+- [Distributed compute capability expansion](work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md) — DC0–DC9, whole-system capability and evidence plan.
 
 - [`roadmap/P1_MCR_COMPOSITIONAL_REPRESENTATION_EXPANSION.md`](roadmap/P1_MCR_COMPOSITIONAL_REPRESENTATION_EXPANSION.md) - dedicated downstream Moneta compositional-representation workstream; reuses RepresentationGraph, semantic/spatial embodiment contracts and keeps evolutionary synthesis/search separate.
 - [`architecture/FULL_MONETA_SEMANTIC_EMBODIMENT_ARCHITECTURE_PLAN.md`](architecture/FULL_MONETA_SEMANTIC_EMBODIMENT_ARCHITECTURE_PLAN.md) - **canonical Full-Moneta target architecture**: consolidates evidence/semantic authority, human-grounded metaphor knowledge, deterministic Forma compilation, perspective, semantic resolution, System-1/System-2 roles, feedback/evolution loops and machine-addressable build lanes.
@@ -119,3 +123,5 @@ The `harness:check` and `harness:test` scripts in [`package.json`](../package.js
 6. If an active document conflicts with a governing authority, update it, clearly subordinate its operational status to `ROADMAP.md`, or archive it as part of the next touching change.
 7. GitHub Wiki pages are generated projections and must not be edited as independent sources of truth.
 8. Service/deployment/test-readiness debt belongs in `governance/production-readiness.json`; update the generated `PRODUCTION_READINESS.md` with `node scripts/render-production-readiness.mjs --write` rather than maintaining a parallel hand-written status list.
+
+- [Layered Generative Datasphere design](architecture/LAYERED_GENERATIVE_DATASPHERE.md) and [LGD decision roadmap](work/LAYERED_DATASPHERE_ROADMAP.md): enhanced target and gated execution detail.
