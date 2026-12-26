@@ -144,6 +144,8 @@ DiscoveryEpisode
 Validation states include `UNTESTED`, `UNDER_INVESTIGATION`, `SUPPORTED`, `REFUTED`, `INCONCLUSIVE`, and `EXTERNALLY_VALIDATED`.
 
 
+**Enhanced vision (26 December 2026):** Nemosyne aims to embody information as a persistent, navigable Datasphere inspired by Neuromancer and Hyperion. Procedural, semantic and dynamic worlds remain independently inspectable and superimposable substrates for neural synthesis, with evidence and conjecture distinguished. See [target design](architecture/LAYERED_GENERATIVE_DATASPHERE.md) and [decision roadmap](work/LAYERED_DATASPHERE_ROADMAP.md). This expands the target, not the qualified capability claims.
+
 ## 3.1 Dual epistemic contracts: reproducible findings and preserved perception
 
 Nemosyne serves two legitimate epistemic purposes and MUST NOT force them into one reproducibility contract.
