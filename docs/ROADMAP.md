@@ -18,7 +18,7 @@ Generic engineering/authority rules remain in [AGENTS.md](../AGENTS.md). The his
 
 ## Status snapshot - 26 December 2026
 
-**Review base** · `main@547be990`. The FM1/FM2 exit covers the normal Chromium journey. Switching questions, delayed replies and recovery remain open.
+**Review bases** · Investigation `main@547be990` and Moneta `main@05c5f2fa`. The Chromium exit covers the normal journey. Switching, late replies and recovery remain open.
 
 - Architecture 2027 foundation contracts are integrated (#936–#938); accepted contracts alone do not promote product capabilities.
 - **P1-TEC / FM0 remains active**. Governed replay/consumer-policy work is substantially landed; remaining evidence-identity, calibration/qualification and downstream evidence-reference closure must remain fail-closed. See [RFC 0009](rfcs/0009-persisted-governed-evidence-replay.md).
@@ -35,7 +35,8 @@ P1-TEC / FM0 finite evidence closure
   -> applicable grounded-evidence gates for each downstream claim
 ADR-0013 accepted minimum architecture; DSE1-DSE3 implementation landed
   -> DSE6 real production/device/resource/human qualification remains open
-FM1/FM2 next within evidence work -> T01–T04 investigation integrity -> human/device qualification
+FM1/FM2 next -> T01–T04 investigation integrity -> MF01–MF04 semantic repairs
+  -> T05–T06 -> MF05–MF06 -> T07–T14 follow-ups. Human/device qualification remains open.
 FM5 value gate failed -> advisory design reassessment before renewed value qualification
 conditional only: DSE4 multi-dataset / DSE5 runtime intelligence
 parallel when disjoint: UXR4/5 physical qualification + QCA physical attribution/controlled probes
@@ -49,8 +50,8 @@ then: P1-WP -> P1-WQ -> PT9/PT10
 | **P1-TEC / FM0 trustworthy evidence** | **ACTIVE** | Finish finite evidence identity/calibration/consumer qualification required by claim-bearing downstream work. | [RFC 0009](rfcs/0009-persisted-governed-evidence-replay.md), generated RF table below |
 | **FM1 perspective/context** | **INTENT PATH LANDED / SELECTION OPEN** | T01 must commit the selected question and hypothesis together. Comprehension and broader perspectives remain open. | [Exit evidence](work/FM1_FM2_EXIT_QUALIFICATION.md) |
 | **FM2 alternative-aware / Road Not Taken** | **DIRECT LOOP LANDED / CONTINUITY OPEN** | #1069 covers the normal Chromium path. T02–T04 must reject stale replies and restore intent locally and from files. Human and Quest checks remain open. | [Exit evidence](work/FM1_FM2_EXIT_QUALIFICATION.md), [ADR-0012](architecture/decisions/0012-memory-palace-graph-authority.md) |
-| **FM3 Forma first vertical slice / L2-FORMA-1** | **STATIC PRODUCT SLICE LANDED / SEMANTIC QUALIFICATION OPEN** | Typed grounded/conjectural admission, production adoption guard, 3D Forma rendering, reverse explanation and V4 static replay are landed (#960/#961). Qualify multi-phenomenon semantic comprehension and product usefulness before the full FM3 exit. | [Incremental plan](roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md) |
-| **FM3/4 composition + resolution adaptation / L2-FORMA-2 + L4-RUNTIME-BUDGET** | **IMPLEMENTATION LANDED / DEVICE QUALIFICATION OPEN** | Final-content identity, budget/generation refusal and selected-graph fidelity are landed (#962). Qualify semantic recoverability and information-loss disclosure across materially different Quest/desktop budgets. | [Incremental plan](roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md) |
+| **FM3 Forma / L2-FORMA-1** | **STATIC SLICE LANDED / SEMANTIC GAPS OPEN** | #960/#961 cover static adoption and replay. MF02–MF03 must preserve interval order and isolate conjecture. Comprehension remains open. | [Incremental plan](roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md) |
+| **FM3/4 composition and resolution / L2-FORMA-2 + L4-RUNTIME-BUDGET** | **IMPLEMENTATION LANDED / QUALIFICATION OPEN** | #962 covers broker identity and generation guards. MF04–MF05 address direct alternatives and emitted channels. Device evidence remains open. | [Incremental plan](roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md) |
 | **FM5 System-1 assistance** | **STAGE 1 VALUE GATE FAILED / ADVISORY DESIGN REASSESSMENT** | #1024 pins zero positive utility deltas on the pilot cases; #1025 adds report-only scaled exploration, not a passing gate. Reassess advice/objective coupling before seeking renewed proxy, investigator and target-device value evidence. | [Value qualification](work/FM5_VALUE_QUALIFICATION_PLAN.md) |
 | **FM6 human refinement / Forma knowledge** | **BOUNDED BATTERY LANDED** | #980 covers holdout gates, prior identity, frozen mode and rollback; no human outcome claim follows from this battery. | [Incremental plan](roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md) |
 | **FM7 searching / synthesizing Moneta** | **BOUNDED BATTERY LANDED** | #983 covers admissible graphs, advisory bypass, Pareto/handoff gates and Research Mode invariance; broader analytical/device claims need their own evidence. | [Incremental plan](roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md) |
@@ -64,9 +65,9 @@ Use **one owner-controlled forward tranche**. Parallel work must be disjoint. Hi
 
 ### FM-DSE delivery and remaining evidence
 
-ADR-0013 accepts the minimum four-subsystem architecture proposed by RFC 0012; the RFC header still says proposed and must be read with that accepted decision. DSE1–DSE3 direct compilation, traversal and feedback implementation is landed; do not reschedule those tranches from old planning text.
+[ADR-0013](architecture/decisions/0013-minimum-nemosyne-architecture.md) governs the four subsystems despite RFC 0012’s proposed label. DSE1–DSE3 landed. Repair specific gaps without reopening those tranches.
 
-DSE6 remains open for real analytical/Worker integration, physical budget/latency and measured memory/endurance evidence, semantic recovery and accessibility with investigators. Its synthetic `CONTINUE` result is a development signal only. See the [corrected battery scope](work/DSE6_QUALIFICATION_BATTERY.md).
+DSE6 still needs production Worker, physical latency, budget, memory, endurance and investigator evidence for semantic recovery and accessibility. Synthetic `CONTINUE` is a development signal only. [Battery scope](work/DSE6_QUALIFICATION_BATTERY.md)
 
 DSE4 multi-dataset comparison and DSE5 runtime proposal/search remain conditional: reopen only for a named blocking research task or measured incremental value, with separate authorization and evidence. Existing deployment/readiness obligations remain governed by their accepted contracts and registry.
 
@@ -79,7 +80,8 @@ The roles below route work without claiming it. Assignment, branch/worktree, blo
 | **TEC/FM0 — dependency first** | TEC1 [policy refusals](work/TEC1_REAL_KERNEL_REPLAY_REFUSALS.md), TEC3 [null cases](work/TEC3_REAL_WASM_STATISTICAL_NULL_CONTROLS.md), [Pearson guard](work/TEC3_PEARSON_UNDEFINED_RECEIPT_GUARD.md) landed. Typed capture-refusal diagnostics landed (#1054); wider calibration and governed consumer-scope decision remain open. | Evidence/runtime specialist | Unassigned |
 | **FM8-BIND — LANDED** | [RFC 0013](rfcs/0013-fm8-composition-evidence-binding.md) strict binding (#1056) plus independent SHADOW-0017 original-defect verification (10 Nov) landed; broader assurance remains open. | Representation specialist | Unassigned |
 | **DSE6 — evidence closure** | Replace synthetic-only completion evidence with the [production/device/human qualification](work/DSE6_QUALIFICATION_BATTERY.md); coordinate shared hardware with UXR/QCA. | Runtime + XR/research qualification specialists | Unassigned |
-| **FM1/FM2 — next repair batch** | [Start T01, then T02–T04](work/investigation-repair/README.md). Require all 11 cases and the combined journey. T05–T14 follow separately. [Binding](work/FM2_RUST_DIRECT_DISTRIBUTION_BINDING_V1.md) | Investigation, runtime, replay and XR research | Unassigned |
+| **FM1/FM2 — next repair batch** | [T01 then T02–T04](work/investigation-repair/README.md). Require all 11 cases and the combined journey. [Binding](work/FM2_RUST_DIRECT_DISTRIBUTION_BINDING_V1.md) | Investigation, runtime, replay and XR research | Unassigned |
+| **Moneta / Forma — planned** | After T04, [MF01–MF04](work/moneta-forma/README.md) block reliance on affected views and feedback. Then T05–T06, MF05–MF06 and T07–T14. [Review](review-plans/MONETA_FORMA_DESIGN_REVIEW_2026-12-26.md) | Representation and interaction | Unassigned |
 | **FM5 — revise before promotion** | Reassess failed proxy results under the [value plan](work/FM5_VALUE_QUALIFICATION_PLAN.md); any behavior fix needs its own contract and owner-approved evaluation bar. | Representation + scientific-method specialist | Unassigned |
 | **QCA0/QCA4 — parallel when disjoint** | Correct governed baseline attribution and compare landed rendering changes on physical Quest; use the [QCA handoff](work/quest-compute/QCA0_BASELINE.md). | Performance specialist + device operator | Unassigned |
 | **UXR4/UXR5 — physical evidence** | Capture remaining attributable interaction/resource/comfort evidence under [Quest operations](roadmap/P1_QV_QUEST_VALIDATION_OPERATIONS.md). | XR qualification specialist + device operator | Unassigned |

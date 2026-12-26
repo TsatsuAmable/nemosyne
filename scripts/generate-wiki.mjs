@@ -23,6 +23,8 @@ const pageByAuthority = new Map([
   ['proposed-dataset-first-semantic-embodiment-design', 'Dataset-First-Semantic-Embodiment'],
   ['proposed-minimum-architecture-rfc', 'Minimum-Nemosyne-Architecture-RFC'],
   ['full-moneta-completeness-audit', 'Full-Moneta-Completeness-Audit'],
+  ['moneta-forma-design-review', 'Moneta-Forma-Design-Review'],
+  ['moneta-forma-repair-plan', 'Moneta-Forma-Repair-Plan'],
   ['investigation-repair-plan', 'Nemosyne-Repair-Plan'],
   ['dse0-preflight-removal-inventory', 'DSE0-Preflight-and-Removal-Inventory'],
   ['architecture-2027-review', 'Architecture-2027-Review'],
