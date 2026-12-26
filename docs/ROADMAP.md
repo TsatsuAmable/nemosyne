@@ -41,7 +41,7 @@ parallel when disjoint: UXR4/5 physical qualification + QCA physical attribution
 then: P1-WP -> P1-WQ -> PT9/PT10
 ```
 
-**DC0 transport** — planned; baseline before offload. [RFC](rfcs/0016-interchangeable-compute-transport.md).
+**DC0–DC9** — planned; baseline first, then gated whole-system expansion. [Plan](work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md).
 
 ## Forward dependency spine
 
