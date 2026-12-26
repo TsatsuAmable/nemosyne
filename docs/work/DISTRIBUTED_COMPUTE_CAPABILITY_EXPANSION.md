@@ -6,6 +6,8 @@ Status: planned; owner-approved expansion direction, implementation and qualific
 Expand the achievable discovery space, not merely offload existing operations. Treat the Mac and Quest as complementary nodes; preserve four canonical subsystems, local XR interaction, Rust analytical authority, evidence admission and one InvestigationAggregate. Compute fabric is infrastructure, not a new scientific authority. Do not require a Mac for existing qualified local functions. Hardware profiles and budgets are measured, not assumed. Native Rust is a proposed deployment of the shared analytical implementation, subject to parity and authority review.
 
 ## Capability programme
+
+DC4–DC9 incorporate the [layered Datasphere design](../architecture/LAYERED_GENERATIVE_DATASPHERE.md) and [LGD0–LGD9 decision roadmap](LAYERED_DATASPHERE_ROADMAP.md). Procedural, semantic and dynamic worlds are superimposable inputs to neural synthesis; embodiment engine remains replaceable.
 | ID | Scope / existing capability | Deliverable and exit evidence |
 | --- | --- | --- |
 | DC0 | Hardware/network baseline; QCA/UXR | Inventory actual devices, profile existing production path, benchmark available links under rendering load; attributable RTT tails, goodput, memory, frame pacing and thermal evidence. |
