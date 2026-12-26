@@ -36,6 +36,7 @@ Executable facts such as commands, dependency/tool versions, CI topology, covera
 ## Implementation and engineering reference
 
 - [Distributed compute capability expansion](work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md) — DC0–DC9, whole-system capability and evidence plan.
+- [Software reuse audit](architecture/SOFTWARE_REUSE_AUDIT.md), [proposed reuse design](architecture/SOFTWARE_REUSE_DESIGN.md), [SR comparative prototypes](work/SOFTWARE_REUSE_PROTOTYPES.md) — subordinate DC/LGD candidate evidence, integration design and gated experiments; no adoption claims.
 
 - [`roadmap/P1_MCR_COMPOSITIONAL_REPRESENTATION_EXPANSION.md`](roadmap/P1_MCR_COMPOSITIONAL_REPRESENTATION_EXPANSION.md) - dedicated downstream Moneta compositional-representation workstream; reuses RepresentationGraph, semantic/spatial embodiment contracts and keeps evolutionary synthesis/search separate.
 - [`architecture/FULL_MONETA_SEMANTIC_EMBODIMENT_ARCHITECTURE_PLAN.md`](architecture/FULL_MONETA_SEMANTIC_EMBODIMENT_ARCHITECTURE_PLAN.md) - **canonical Full-Moneta target architecture**: consolidates evidence/semantic authority, human-grounded metaphor knowledge, deterministic Forma compilation, perspective, semantic resolution, System-1/System-2 roles, feedback/evolution loops and machine-addressable build lanes.

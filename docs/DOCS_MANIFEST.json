@@ -336,6 +336,24 @@
       "status": "active",
       "authority": "layered-datasphere-execution-detail",
       "owner": "architecture"
+    },
+    {
+      "path": "docs/architecture/SOFTWARE_REUSE_AUDIT.md",
+      "status": "active",
+      "authority": "software-reuse-static-audit",
+      "owner": "architecture"
+    },
+    {
+      "path": "docs/architecture/SOFTWARE_REUSE_DESIGN.md",
+      "status": "active",
+      "authority": "proposed-software-reuse-design",
+      "owner": "architecture"
+    },
+    {
+      "path": "docs/work/SOFTWARE_REUSE_PROTOTYPES.md",
+      "status": "active",
+      "authority": "software-reuse-comparative-plan",
+      "owner": "architecture"
     }
   ]
 }
