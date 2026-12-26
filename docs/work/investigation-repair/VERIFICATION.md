@@ -80,6 +80,12 @@ git rev-parse HEAD
 
 Run `npm run docs:check` when documentation or evidence records change. If a migrated finding genuinely changes disposition, edit `governance/review-findings.json` and regenerate its projection with `npm run governance:findings:write`. Keep the live roadmap short. Use it for owner, dependency, sequencing or status changes only.
 
+### Verify coverage after a retry
+
+When a shard times out, keep the first report. Run its affected test with coverage and the same limits, then compare the failing and passing observations. A passing shard alone cannot establish the combined result.
+
+If the aggregate still reports the original failure, compare the artifact ID in the successful upload step with the ID in the aggregate download log. Two attempts can publish reports with the same name. A mismatched ID means the aggregate evaluated a different report. Record the discrepancy and obtain a clean run for the reviewed commit. Keep the original thresholds and require the combined check to pass.
+
 ### Evidence for the pull request
 
 | Record | Required content |
