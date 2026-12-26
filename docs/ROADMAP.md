@@ -4,8 +4,6 @@
 
 ## Roadmap hygiene contract
 
-This roadmap is an **index, not a diary or design document**.
-
 1. Keep `docs/ROADMAP.md` below **20,000 characters**. CI enforces the cap.
 2. New non-trivial work gets a focused file under `docs/work/` (or an existing scoped programme/RFC document) containing purpose, scope, evidence, exit/STOP criteria and dependencies. The roadmap gets one concise row linking to it.
 3. Do not paste PR changelogs, incident narratives, experiment transcripts, implementation detail, completed checklists or historical rationale into this file.
@@ -14,7 +12,7 @@ This roadmap is an **index, not a diary or design document**.
 6. Agents must read this contract before editing the roadmap. If detail does not change sequencing or current status, it belongs in the linked document, not here.
 7. Prefer small task documents, normally one concern and well under 150 lines. Split work when a file starts mixing independent experiments or promotion gates.
 
-Generic engineering/authority rules remain in [AGENTS.md](../AGENTS.md). The historical ledger preserves the pre-compaction 259k-character roadmap verbatim, so compaction is not information deletion.
+Engineering rules: [AGENTS.md](../AGENTS.md).
 
 ## Status snapshot - 26 December 2026
 
@@ -42,6 +40,8 @@ conditional only: DSE4 multi-dataset / DSE5 runtime intelligence
 parallel when disjoint: UXR4/5 physical qualification + QCA physical attribution/controlled probes
 then: P1-WP -> P1-WQ -> PT9/PT10
 ```
+
+**DC0 transport** — planned; baseline before offload. [RFC](rfcs/0016-interchangeable-compute-transport.md).
 
 ## Forward dependency spine
 
