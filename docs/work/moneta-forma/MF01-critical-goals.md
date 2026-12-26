@@ -20,6 +20,7 @@ Require positive support for each critical property. A close ranking or a high s
 - [ ] Extend the loader and hard-constraint tests below using the 100-row fixture. Make chronology critical, then edge connectivity. Confirm that the current histogram still wins. Add a case with two critical goals where the candidate satisfies only one.
 - [ ] Show the failure through the Worker and loader. Test a candidate declaration that the returned source cannot support. Assert that a ready payload alone cannot replace the current view.
 - [ ] Resolve each goal as preserved, lost or unknown before ranking. Reject both lost and unknown critical goals. Require matching source evidence at adoption. Avoid giving partial credit for an unproved critical fact.
+- [ ] Apply the [stable whole example](README.md#what-changed-inside-a-stable-whole). Both overall histograms are identical. When the question requires comparison by group and period, reject a total alone and state which evidence is missing.
 - [ ] Exercise individual inspection followed by a direct histogram. Require a disclosed supplementary view or a refusal. Keep the ordinary decision, question and evidence intact.
 - [ ] Rerun the commands below. Confirm the ordinary distribution remains eligible, explicit exact values still exclude a histogram and a missing critical fact produces an actionable reason. Commit the change with the failing and passing evidence.
 

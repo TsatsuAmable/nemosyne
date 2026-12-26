@@ -22,6 +22,7 @@ A researcher should be able to select an interval, see the corresponding mark, a
 - [ ] Submit a boundary critique and compare the actual before and after mappings. If only device detail changes, disclose that the boundary concern remains unresolved. Keep adoption explicit.
 - [ ] Save and reopen. Verify the exact target on a new activation. Reorder unrelated columns, change the question and replace the dataset. A stale target must produce no critique, branch or promotion.
 - [ ] Run the suites and commit the accessible projection and journey. Record the equivalent XR selection task for physical qualification without inferring it from Chromium.
+- [ ] Carry the [whole-dataset investigation](README.md#what-changed-inside-a-stable-whole) forward to FM3. Record whether the comparison, incomplete evidence and original state survive device adaptation, critique and return. Keep any unsupported step explicit.
 
 ```bash
 npm run test:integration -- tests/fm2-desktop-direct-loop-rail.test.ts

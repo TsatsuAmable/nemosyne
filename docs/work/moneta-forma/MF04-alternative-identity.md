@@ -21,6 +21,7 @@ Use three comparisons for three questions. A new question can justify a new deci
 - [ ] Bind the decision to its durable inputs. Compare delivered content and the targeted difference for novelty. Exclude timestamps, profile names and regenerated IDs from visual novelty. Keep those facts in provenance. Do not equate a changed view with successful remediation.
 - [ ] Save and reopen an alternative. Restore the same parent, target and explanation without automatic adoption. Revalidate live authority separately. Check legacy readers and a new runtime activation. Seek a format decision before changing stored identity semantics.
 - [ ] Run the suites, then the combined A1–D3 journey. Commit the comparison change with the replay and refusal tests.
+- [ ] Trace the [reversal and stable control](README.md#what-changed-inside-a-stable-whole) through the application. Record where the two cases first become indistinguishable if the experience cannot support the comparison. Report that gap to FM3 separately from the identity fix.
 
 ```bash
 npm run test:integration -- tests/dse3-dual-mode-feedback.test.ts tests/fm2-alternatives-road-not-taken.test.ts tests/fm1-fm2-exit-qualification-direct.test.ts tests/forma-resolution-broker.test.ts

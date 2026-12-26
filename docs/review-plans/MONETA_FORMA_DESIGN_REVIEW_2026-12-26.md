@@ -246,6 +246,12 @@ Extend T05’s confirmed measure with the selected interval, count, evidence sta
 
 Keep Moneta and Forma as two responsibilities within one compiler. Moneta specifies what a view must communicate. Forma must show where each requirement appears and how the researcher can recover it.
 
+### What the six repairs cannot establish
+
+Even a perfect overall histogram can give the same answer for two populations with opposite histories. The design question is whether a researcher can discover the difference by manipulating one coherent representation while keeping the whole in view. A correct lookup only helps once the researcher knows where to look.
+
+The [proposed FM3 investigation](../work/moneta-forma/README.md#what-changed-inside-a-stable-whole) makes that distinction concrete. It applies the [semantic embodiment vision](../SEMANTIC_EMBODIMENT_VISION_CLARIFICATION.md) to the repair plan. This is an architectural judgement. The six observations in this review provide no evidence yet of how people would perform.
+
 ### Why the two paths need the same requirements
 
 With individual inspection selected, Moneta marked observation identity and exact values critical. An explicit direct histogram still compiled with both losses recorded in its source. Its default obligations specified one node, position and scatter. The active decision stayed unchanged. That is a legitimate secondary view if the user can see which part of the question it cannot answer.

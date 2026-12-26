@@ -18,6 +18,32 @@ Keep one representation compiler with two responsibilities under [ADR-0013](../.
 
 Keep the description of the scene and its permitted interactions independent of the rendering engine. WebXR remains the primary client. Moving analysis to a host leaves tracking, input and drawing on the headset. No platform migration, network service or Mac dependency enters these repairs.
 
+## What changed inside a stable whole?
+
+**Proposed FM3 investigation.** Give the researcher one dataset and ask, “What changed, what stayed the same, and how can you tell?” Hide individual row marks. Keep accessible equivalents, labels and exact inspection available. The [vision](../../SEMANTIC_EMBODIMENT_VISION_CLARIFICATION.md) calls for a dataset whose structure people can interrogate. All six repairs could pass while that experience remains absent.
+
+Use two separate datasets with identical overall distributions. Each cell below gives counts in the low and high bands of the same measure. Each period is a fresh sample.
+
+| Dataset | Period | Group A low / high | Group B low / high | Whole low / high |
+|---|---|---|---|---|
+| Reversal | Earlier | 80 / 20 | 20 / 80 | 100 / 100 |
+| Reversal | Later | 20 / 80 | 80 / 20 | 100 / 100 |
+| Stable control | Earlier | 80 / 20 | 20 / 80 | 100 / 100 |
+| Stable control | Later | 80 / 20 | 20 / 80 | 100 / 100 |
+
+Moneta must preserve both the overall distribution and the change in each group's distribution across periods, with independent support for each claim. Forma must give the researcher a way to perceive their relationship. One possible mapping follows.
+
+1. **Open the whole.** Keep the combined outline in place. Pull its two constituent layers apart along a shared scale to see how each group contributes. Separating means grouping the same observations. It changes no data.
+2. **Switch periods.** Keep both groups anchored. In the reversal case, each group's dominant band flips while the outline holds. In the control, neither flips. Do not imply paths taken by individuals, intermediate measurements or a cause.
+3. **Challenge the conclusion.** Withhold one group-period and recompute all affected claims from the remaining evidence. Expose incomplete coverage and withhold the unsupported comparison. A missing group is never zero. Any permitted conjecture stays distinct from the observations.
+4. **Verify and return.** Inspect one contribution down to its source records, then rejoin the layers. A critique opens a separate alternative. Restore the original question, place, period, selection and evidence through the Memory Palace.
+
+The mapping is illustrative. Other forms qualify if the researcher can discover the same relationship before consulting exact counts. Preserve the same analytical operations through desktop and accessible controls. A scripted animation specific to these numbers cannot demonstrate the capability.
+
+**When to apply it.** Use both cases to frame MF01. After MF04 trace the first comparison from import through admitted evidence to the rendered experience. If either claim lacks support, name the missing relation and keep FM3 open. After MF06 include adaptation, critique and restoration in the [FM3 decision](../../roadmap/P1_FULL_MONETA_INCREMENTAL_CAPABILITY_PLAN.md). Revisit the evidence before expanding FM7 search. This example leaves the [full dataset criteria](../../architecture/MONETA_DATASET_FIRST_SEMANTIC_EMBODIMENT.md) and [DSE6 qualification](../DSE6_QUALIFICATION_BATTERY.md) in force.
+
+**How to judge it.** Software checks can verify the counts, invariant total, missing evidence and reversibility. Under [study governance](../../study/README.md), compare discovery against linked 2D views with the same data and operations. Keep case names hidden. Predeclare acceptable error and time margins. Record missed reversals, false alarms on the control, confidence on incomplete evidence and recall after returning. If the spatial mapping misleads or adds unacceptable effort, revise it or retain the simpler view. Keep human benefit and physical Quest performance open until measured separately.
+
 ## Delivery order
 
 One implementation at a time. The [roadmap](../../ROADMAP.md) governs scheduling. Each link below describes a proposed change with its own tests, exit conditions and owner role. The last column records technical dependencies. Planning leaves every repair open.
