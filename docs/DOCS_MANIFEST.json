@@ -8,6 +8,12 @@
  ],
  "documents": [
   {
+   "path": "docs/work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md",
+   "status": "active",
+   "authority": "distributed-compute-capability-plan",
+   "owner": "architecture"
+  },
+  {
    "path": "docs/rfcs/0016-interchangeable-compute-transport.md",
    "status": "active",
    "authority": "proposed-interchangeable-compute-transport-contract",
