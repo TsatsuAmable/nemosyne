@@ -14,6 +14,12 @@ Executable facts such as commands, dependency/tool versions, CI topology, covera
 
 ## Engineering governance
 
+- [RFC 0017](rfcs/0017-mac-assisted-analysis.md) proposes optional Mac-assisted analysis. The [architecture](architecture/MAC_QUEST_ARCHITECTURE.md) describes the alternatives. The next batch covers the [QCA6-A1 loopback comparison](work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md) only.
+- [Interchangeable compute transport](rfcs/0018-interchangeable-compute-transport.md) — owner-approved direction; technical contract and qualification pending.
+- [Distributed compute capability expansion](work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md) — DC0–DC9, whole-system capability and evidence plan.
+- [Software reuse audit](architecture/SOFTWARE_REUSE_AUDIT.md), [proposed reuse design](architecture/SOFTWARE_REUSE_DESIGN.md), [SR comparative prototypes](work/SOFTWARE_REUSE_PROTOTYPES.md) — subordinate DC/LGD candidate evidence, integration design and gated experiments; no adoption claims.
+- [Layered Generative Datasphere design](architecture/LAYERED_GENERATIVE_DATASPHERE.md) and [LGD decision roadmap](work/LAYERED_DATASPHERE_ROADMAP.md): enhanced target and gated execution detail.
+
 - [Foreground fixture runner](work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md) / [ADR0016](architecture/decisions/0016-foreground-fixture-runner.md) — owner-approved rollout step 1: bundled test subprocesses, restart/cancellation and fixture-only evidence. Native adapters and live migration remain separate.
 
 - [`rfcs/0015-nemosyne-delivery-loop.md`](rfcs/0015-nemosyne-delivery-loop.md) - Nemosyne-owned coordination, specification-development and model-routing contracts; bounded control-core implementation approved on 1 December 2026. Later execution/migration remain separate. The linked delivery-core plan excludes native launches and live OpenRig retirement.
@@ -63,6 +69,9 @@ These documents may describe current implementation but must not override the go
 
 ## Current Full Moneta review
 
+- [Moneta and Forma design review](review-plans/MONETA_FORMA_DESIGN_REVIEW_2026-12-26.md) · 26 December 2026. The [repair plan](work/moneta-forma/README.md) maps four blockers and two follow-ups to MF01–MF06. The [verification record](work/moneta-forma/VERIFICATION.md) separates the observed failures from the controls.
+
+- [Nemosyne repair plan](work/investigation-repair/README.md) — the 25 December 2026 review maps 11 findings to 14 scoped tasks. [Verification](work/investigation-repair/VERIFICATION.md) covers the first four repairs and the evidence required to extend the FM1/FM2 exit. [ROADMAP](ROADMAP.md#next-work-and-ownership) governs sequencing.
 - [`review-plans/FULL_MONETA_COMPLETENESS_AUDIT_2026-10-04.md`](review-plans/FULL_MONETA_COMPLETENESS_AUDIT_2026-10-04.md) — source-grounded completeness audit at f00b3f90, prioritized defects and ordered repair handoffs; ROADMAP owns execution status.
 - [`review-plans/DSE0_PREFLIGHT_AND_REMOVAL_INVENTORY.md`](review-plans/DSE0_PREFLIGHT_AND_REMOVAL_INVENTORY.md) — DSE0 reduction preflight, candidate removal caller inventory, direct deterministic compile path specification, and production falsifiers under RFC 0012 / ADR-0013.
 
