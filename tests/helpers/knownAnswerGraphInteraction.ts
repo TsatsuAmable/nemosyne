@@ -192,6 +192,10 @@ async function verifyFixture(name: GraphFixture) {
       decision
     );
     const parent = node.group!;
+    expect(surface.currentNode).toBe(node);
+    expect(parent.parent).toBe(scene);
+    expect(parent.visible).toBe(true);
+    expect(scene.visible).toBe(true);
     const proxies = node.artifact!.nodeMeshes;
     expect(proxies).toHaveLength(2000);
     expect(registered.size).toBe(2000);
@@ -323,6 +327,10 @@ async function verifyFixture(name: GraphFixture) {
     const assertProxies = snapshotKnownAnswerParent(scene, node);
     const assertParent = () => {
       assertProxies();
+      expect(surface.currentNode).toBe(node);
+      expect(parent.parent).toBe(scene);
+      expect(parent.visible).toBe(true);
+      expect(scene.visible).toBe(true);
       expect(parent.getObjectByName(GRAPH_NODE_SURFACE_NAME)).toBe(nodeBatch);
       expect(parent.getObjectByName(GRAPH_EDGE_SURFACE_NAME)).toBe(segments);
       expect(nodeBatch.parent).toBe(parent);
@@ -342,6 +350,16 @@ async function verifyFixture(name: GraphFixture) {
     };
     const selector = inspector.element.querySelector('select') as HTMLSelectElement;
     const inspect = inspector.element.querySelector('#semantic-datum-inspect') as HTMLElement;
+    // Dispatching a synthetic DOM event bypasses a disabled or hidden control.
+    // Validate the actual exposed/enabled state before using the test seam.
+    const assertActionAvailable = (element: HTMLElement) => {
+      expect(root.contains(element)).toBe(true);
+      expect(element.hidden).toBe(false);
+      expect(element.getAttribute('aria-hidden')).not.toBe('true');
+      expect(element.hasAttribute('disabled')).toBe(false);
+      expect((element as HTMLButtonElement).disabled).toBeFalsy();
+      expect(element.getAttribute('aria-disabled')).not.toBe('true');
+    };
     const fields = (section: string) =>
       Object.fromEntries(
         Array.from(inspector.element.querySelectorAll(section + ' > div'), (row) => [
@@ -380,8 +398,9 @@ async function verifyFixture(name: GraphFixture) {
       expect(root.contains(inspector.element)).toBe(true);
       expect(inspector.element.hidden).toBe(false);
       expect(inspector.element.getAttribute('aria-hidden')).toBe('false');
-      expect(root.contains(back.element)).toBe(true);
-      expect(back.element.hidden).toBe(false);
+      assertActionAvailable(back.element);
+      assertActionAvailable(selector);
+      assertActionAvailable(inspect);
       expect(back.element.getAttribute('aria-hidden')).toBe('false');
       expect(Array.from(selector.options, (option) => [option.value, option.textContent])).toEqual(
         ids.map((id) => [id, id])
@@ -400,6 +419,8 @@ async function verifyFixture(name: GraphFixture) {
       expect((overlay.children[0] as THREE.InstancedMesh).count).toBe(ids.length);
       expect(overlay.children[0].userData.observationIds).toEqual(ids);
       for (const [offset, id] of ids.entries()) {
+        assertActionAvailable(selector);
+        assertActionAvailable(inspect);
         selector.value = id;
         selector.dispatchEvent(new Event('change'));
         const exactBefore = posted.length;
@@ -441,6 +462,7 @@ async function verifyFixture(name: GraphFixture) {
       assertParent();
     };
     const returnToStructure = () => {
+      assertActionAvailable(back.element);
       const before = posted.length;
       back.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       expect(transition.snapshot.status).toBe('IDLE');
