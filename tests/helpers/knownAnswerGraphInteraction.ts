@@ -264,6 +264,18 @@ async function verifyFixture(name: GraphFixture) {
       numberArrayClose(proxy.scale.toArray(), [0.22, 0.22, 0.22]);
       nodePositions.push(position);
     }
+    // This fixture has no self-loops. A collapsed layout can otherwise make
+    // every endpoint/proxy agree while all 1,000 visible marks coincide.
+    expect(
+      new Set(
+        nodePositions.map((p) =>
+          p
+            .toArray()
+            .map((v) => v.toFixed(5))
+            .join(',')
+        )
+      ).size
+    ).toBe(1000);
     for (const [i, edge] of graph.edges.entries()) {
       const proxy = edgeProxies.get(edge.semanticId)!;
       const a = nodePositions[edge.sourceNodeIndex],
@@ -292,11 +304,11 @@ async function verifyFixture(name: GraphFixture) {
       );
       numberArrayClose(proxy.position.toArray(), a.clone().add(b).multiplyScalar(0.5).toArray());
       numberArrayClose(proxy.scale.toArray(), [0.14, 0.14, Math.max(0.14, a.distanceTo(b))]);
-      if (a.distanceTo(b) > 1e-9)
-        numberArrayClose(
-          new THREE.Vector3(0, 0, 1).applyQuaternion(proxy.quaternion).toArray(),
-          b.clone().sub(a).normalize().toArray()
-        );
+      expect(a.distanceTo(b)).toBeGreaterThan(1e-5);
+      numberArrayClose(
+        new THREE.Vector3(0, 0, 1).applyQuaternion(proxy.quaternion).toArray(),
+        b.clone().sub(a).normalize().toArray()
+      );
     }
     expect(
       graph.edges.find((edge) => graph.nodes[edge.sourceNodeIndex].sourceRowId === 'node-0000')
