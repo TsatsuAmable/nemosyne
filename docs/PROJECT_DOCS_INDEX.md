@@ -14,6 +14,8 @@ Executable facts such as commands, dependency/tool versions, CI topology, covera
 
 ## Engineering governance
 
+- [RFC 0017](rfcs/0017-mac-assisted-analysis.md) proposes optional Mac-assisted analysis. The [architecture](architecture/MAC_QUEST_ARCHITECTURE.md) describes the alternatives. The next batch covers the [QCA6-A1 loopback comparison](work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md) only.
+
 - [Foreground fixture runner](work/NEMOSYNE_FIXTURE_RUNNER_PLAN.md) / [ADR0016](architecture/decisions/0016-foreground-fixture-runner.md) — owner-approved rollout step 1: bundled test subprocesses, restart/cancellation and fixture-only evidence. Native adapters and live migration remain separate.
 
 - [`rfcs/0015-nemosyne-delivery-loop.md`](rfcs/0015-nemosyne-delivery-loop.md) - Nemosyne-owned coordination, specification-development and model-routing contracts; bounded control-core implementation approved on 1 December 2026. Later execution/migration remain separate. The linked delivery-core plan excludes native launches and live OpenRig retirement.
