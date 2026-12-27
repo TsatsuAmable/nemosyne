@@ -23,12 +23,14 @@
  * thread's kernel so the test can declare an identity that comes from this
  * runtime rather than from the caller's.
  */
-import { parentPort } from 'node:worker_threads';
+import { parentPort, workerData } from 'node:worker_threads';
 import * as bridge from '../../src/wasm/RuntimeBridge.ts';
 import type { DatasetJSON } from '../../src/data/types.ts';
 
 const host = globalThis as unknown as Record<string, unknown>;
-host.__NEMOSYNE_WORKER_ENV__ = { VITE_NEMOSYNE_Q3B_RESOURCE_PROBE: '0' };
+host.__NEMOSYNE_WORKER_ENV__ = {
+  VITE_NEMOSYNE_Q3B_RESOURCE_PROBE: workerData?.resourceDiagnostics === true ? '1' : '0',
+};
 
 let productionHandler: ((ev: { data: unknown }) => void) | null = null;
 host.self = {
