@@ -1,6 +1,6 @@
-# New-machine setup
+# Historical Muse-specific machine setup
 
-Shared skills, memory, and hooks arrive via git. Three per-machine steps remain; everything Muse keeps per-machine lives outside the repo by design and must not be copied between machines (`auth.json` never moves).
+Scope: retained Muse-specific procedure, not an agent-agnostic startup contract or a claim about current host readiness. Revalidate commands and discovery paths using the installed tool before following it. Versioned shared skills and memory arrive through Git; native hooks and settings may be host-local or ignored, so inspect actual wiring instead of assuming they travel with the checkout. Authentication remains per host; never copy `auth.json`.
 
 1. Pull the repo, then trust the workspace once (accept the first-run prompt, or `muse --trust-workspace`).
 2. Enable the project skills for this machine's repo path:
