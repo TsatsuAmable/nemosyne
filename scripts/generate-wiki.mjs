@@ -17,6 +17,10 @@ if (!existsSync(manifestPath)) {
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const pageByAuthority = new Map([
+  ['distributed-compute-capability-plan', 'Distributed-Compute-Capability-Expansion'],
+  ['proposed-interchangeable-compute-transport-contract', 'Interchangeable-Compute-Transport-RFC'],
+  ['layered-datasphere-target-design', 'Layered-Generative-Datasphere'],
+  ['layered-datasphere-execution-detail', 'Layered-Datasphere-Roadmap'],
   ['product-research-architecture', 'Vision-and-Roadmap'],
   ['semantic-embodiment-vision-clarification', 'Semantic-Embodiment-Vision-Clarification'],
   ['full-moneta-semantic-embodiment-architecture', 'Full-Moneta-Semantic-Embodiment-Architecture'],

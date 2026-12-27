@@ -330,6 +330,30 @@
    "status": "active",
    "authority": "qca6-mac-assisted-analysis-plan",
    "owner": "engineering"
+  },
+  {
+   "path": "docs/work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md",
+   "status": "active",
+   "authority": "distributed-compute-capability-plan",
+   "owner": "architecture"
+  },
+  {
+   "path": "docs/rfcs/0018-interchangeable-compute-transport.md",
+   "status": "active",
+   "authority": "proposed-interchangeable-compute-transport-contract",
+   "owner": "architecture"
+  },
+  {
+   "path": "docs/architecture/LAYERED_GENERATIVE_DATASPHERE.md",
+   "status": "active",
+   "authority": "layered-datasphere-target-design",
+   "owner": "architecture"
+  },
+  {
+   "path": "docs/work/LAYERED_DATASPHERE_ROADMAP.md",
+   "status": "active",
+   "authority": "layered-datasphere-execution-detail",
+   "owner": "architecture"
   }
  ]
 }
