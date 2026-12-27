@@ -496,3 +496,15 @@ describe('MonetaBench MBI-02 public aggregate interaction calibration', () => {
     await verifyKnownAnswerAggregateInteraction();
   }, 30_000);
 });
+
+describe('MonetaBench MBI-01 density calibration — first page and direct authority control', () => {
+  it.each(['smoke.csv', 'row-permuted.csv', 'irrelevant-column.csv'] as const)(
+    'presents bounded known-answer occupancy for %s; full product navigation remains T06',
+    async (name) => {
+      const { verifyKnownAnswerDensityInteraction } =
+        await import('./helpers/knownAnswerDensityInteraction.ts');
+      await verifyKnownAnswerDensityInteraction(name);
+    },
+    30_000
+  );
+});

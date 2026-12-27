@@ -41,6 +41,10 @@ The T02 stale-publication rule, existing detail admission, Rust drill-down API a
 
 Page starts are zero based. For 500 members, check offsets 0 and 256, counts 256 and 244, and final exact index 499. For 1,000, the last offset is 768 and the last count is 232. The interface must not fetch all pages to report a total. The test harness can traverse a known fixture and compare complete membership.
 
+## MonetaBench starting evidence
+
+The MBI-01 known-answer cases in `tests/semantic-drill-down.test.ts` reuse the pinned QCA6 density fixtures (original, permuted rows and irrelevant column). They exercise the real Worker/WASM authority, density instance geometry, registered cell selection, first-page exact datum inspector and return control for each 500-member cell. A separate direct Worker request checks the remaining 244 IDs against the fixture; it does **not** count as product page navigation. This calibration does not complete the T06 regression, T02 prerequisite, or MBI-01 qualification. Reuse the fixture and harness when implementing the full forward/reverse traversal and stale-response checks below.
+
 ## Work checklist
 
 - [ ] **1 · Write the regression**
