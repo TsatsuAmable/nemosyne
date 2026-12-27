@@ -10,6 +10,8 @@
 **Product/UX doctrine:** `docs/Nemosyne_UX_Flow_and_Spatial_Interface_Design_Spec.md` and `docs/Nemosyne_VR_UI_Design_System_and_Agent_Spec.md`  
 **Scientific admissibility:** `docs/research/MONETA_EVIDENCE_PROTOCOL.md`
 
+**Distributed expansion:** [DC0–DC9](../work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md) extends the compute envelope of FM0–FM8 without replacing their scientific or investigator-value gates.
+
 ## 1. Purpose
 
 Full Moneta should not arrive as one large architectural reveal after a long chain of invisible subsystem work.
