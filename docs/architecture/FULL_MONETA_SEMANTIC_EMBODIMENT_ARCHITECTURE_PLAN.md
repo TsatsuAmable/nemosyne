@@ -468,6 +468,8 @@ An admitted lower-resolution variant must preserve every `MUST_PRESERVE` obligat
 
 This is Forma's terminal compilation product.
 
+For layered worlds, the proposed [interaction synthesis contract](LAYERED_GENERATIVE_DATASPHERE.md#interaction-synthesis--manipulable-information-not-passive-scenery) makes supported affordances an explicit part of the existing interaction plan: Forma proposes and explains mappings to supported NIL/intent operations under the semantic and execution owners, while Atlas/Investigation governs actual effects. It does not grant Forma command, analytical or authorization authority. No new interaction grammar or public schema is accepted by this reference; LGD0 preflight and the applicable RFC/ADR and qualification gates govern implementation.
+
 ~~~text
 PerceptualEmbodimentPlanV1
   plan identity
