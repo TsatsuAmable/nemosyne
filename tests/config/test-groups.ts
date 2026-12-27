@@ -121,6 +121,7 @@ export const UI_ONLY_TESTS = [
 ];
 
 export const WASM_TESTS = [
+  'tests/qca6-a1-loopback-wasm.test.ts',
   'tests/tec1-v3-package-wasm.test.ts',
   'tests/tec1-governed-export-wasm.test.ts',
   'tests/tec1-governed-capture-authority-wasm.test.ts',
