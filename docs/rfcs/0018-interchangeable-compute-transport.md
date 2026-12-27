@@ -5,7 +5,7 @@
 ## Context and decision
 The Mac M1 and Quest 3S are complementary compute nodes. Physical connectivity and protocol choice must not determine analytical semantics, representation identity or interaction grammar. Preserve the four canonical subsystems and existing Rust analytical authority; introduce a transport port at their existing runtime boundary, not a fifth domain authority.
 
-The narrower [RFC 0017](0017-mac-assisted-analysis.md) and [QCA6-A1 plan](../work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md) govern the next scheduled QCA batch: direct versus Node worker loopback with the same WASM density operation, no headset, network, export or production interface. This proposal does not change that scope or schedule; physical DC0 is not an A1 prerequisite.
+The narrower [RFC 0017](0017-mac-assisted-analysis.md) and [QCA6-A1 plan](../work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md) govern the next scheduled QCA batch: direct versus Node worker loopback with the same WASM density operation, no headset, remote networking, export or production interface. This proposal does not change that scope or schedule; physical DC0 is not an A1 prerequisite.
 
 ## Contract
 - Domain requests/results use versioned typed envelopes independent of adapter, with request ID, session/generation, dataset fingerprint, operation/version, provenance and explicit outcome. Runtime-local handles never cross as durable identity.
