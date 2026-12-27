@@ -133,6 +133,29 @@ export async function verifyKnownAnswerDensityInteraction(
     const batch = parent.getObjectByName(DENSITY_INSTANCED_SURFACE_NAME) as THREE.InstancedMesh;
     expect(batch.isInstancedMesh).toBe(true);
     expect(batch.count).toBe(100);
+    // The visible batch owns geometry separate from the invisible per-cell proxies.
+    const unitCube = new THREE.BoxGeometry(1, 1, 1);
+    const geometryValues = (geometry: THREE.BufferGeometry) => ({
+      vertices: Array.from(geometry.getAttribute('position').array),
+      indices: geometry.index ? Array.from(geometry.index.array) : null,
+    });
+    const unitCubeValues = geometryValues(unitCube);
+    unitCube.dispose();
+    expect(geometryValues(batch.geometry)).toEqual(unitCubeValues);
+    expect(batch.parent).toBe(parent);
+    expect(batch.visible).toBe(true);
+    const batchTransform = () => ({
+      position: batch.position.toArray(),
+      quaternion: batch.quaternion.toArray(),
+      scale: batch.scale.toArray(),
+    });
+    const originalBatchTransform = batchTransform();
+    expect(originalBatchTransform).toEqual({
+      position: [0, 0, 0],
+      quaternion: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+    });
+    const originalBatchGeometry = batch.geometry;
     const originalMatrices = Array.from(batch.instanceMatrix.array);
     expect(new Set(meshes.map((mesh) => mesh.userData.semanticId)).size).toBe(100);
     expect(meshes.map((mesh) => mesh.userData.densityInstanceIndex).sort((a, b) => a - b)).toEqual(
@@ -154,7 +177,22 @@ export async function verifyKnownAnswerDensityInteraction(
       matrix.decompose(pos, rotation, scale);
       expect(pos.x).toBeCloseTo(-2 + (xIndex + 0.5) * 0.4, 5);
       expect(pos.z).toBeCloseTo(-2 + (yIndex + 0.5) * 0.4, 5);
+      expect(scale.x).toBeCloseTo(0.352, 5);
       expect(scale.y).toBeCloseTo(occupied ? 2.58 : 0.035, 5);
+      expect(scale.z).toBeCloseTo(0.352, 5);
+      expect(rotation.toArray()).toEqual([
+        expect.closeTo(0, 5),
+        expect.closeTo(0, 5),
+        expect.closeTo(0, 5),
+        expect.closeTo(1, 5),
+      ]);
+      expect(mesh.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+      expect(geometryValues(mesh.geometry)).toEqual(unitCubeValues);
+      expect(mesh.scale.toArray()).toEqual([
+        expect.closeTo(scale.x, 5),
+        expect.closeTo(scale.y, 5),
+        expect.closeTo(scale.z, 5),
+      ]);
       expect(pos.y).toBeCloseTo(scale.y / 2, 5);
       expect(mesh.position.toArray()).toEqual([
         expect.closeTo(pos.x, 5),
@@ -167,6 +205,11 @@ export async function verifyKnownAnswerDensityInteraction(
     const assertParentUnchanged = () => {
       assertParent();
       expect(parent.getObjectByName(DENSITY_INSTANCED_SURFACE_NAME)).toBe(batch);
+      expect(batch.parent).toBe(parent);
+      expect(batch.visible).toBe(true);
+      expect(batch.geometry).toBe(originalBatchGeometry);
+      expect(geometryValues(batch.geometry)).toEqual(unitCubeValues);
+      expect(batchTransform()).toEqual(originalBatchTransform);
       expect(Array.from(batch.instanceMatrix.array)).toEqual(originalMatrices);
     };
     const pageCounts = [];
@@ -201,10 +244,15 @@ export async function verifyKnownAnswerDensityInteraction(
       expect(transition.snapshot).toMatchObject({ returnedCount: 256, totalMemberCount: 500 });
       expect(transition.snapshot.observationIds).toEqual(expected.slice(0, 256));
       firstPageIds.push([...transition.snapshot.observationIds]);
+      expect(root.contains(inspector.element)).toBe(true);
       expect(inspector.element.hidden).toBe(false);
+      expect(inspector.element.getAttribute('aria-hidden')).toBe('false');
+      expect(root.contains(back.element)).toBe(true);
+      expect(back.element.hidden).toBe(false);
+      expect(back.element.getAttribute('aria-hidden')).toBe('false');
       expect(inspector.element.textContent).toContain('256 of 500 observations');
-      expect(Array.from(selector.options, (option) => option.value)).toEqual(
-        expected.slice(0, 256)
+      expect(Array.from(selector.options, (option) => [option.value, option.textContent])).toEqual(
+        expected.slice(0, 256).map((id) => [id, id])
       );
       const overlay = parent.getObjectByName(SEMANTIC_DETAIL_OVERLAY_NAME)!;
       expect(overlay.userData).toMatchObject({
@@ -287,7 +335,8 @@ export async function verifyKnownAnswerDensityInteraction(
         generation,
         params: { request: detail, embodimentRequest: request },
       });
-      expect(second.value?.request).toMatchObject(detail);
+      expect(second.error).toBeFalsy();
+      expect(second.value).toMatchObject({ schemaVersion: 1, generation, request: detail });
       if (!second.value || second.value.result.status !== 'READY')
         throw new Error('Expected authoritative second page');
       expect(second.value.result).toMatchObject({
@@ -302,8 +351,8 @@ export async function verifyKnownAnswerDensityInteraction(
       expect(
         new Set([...transition.snapshot.observationIds, ...second.value.result.observationIds]).size
       ).toBe(500);
-      expect(Array.from(selector.options, (option) => option.value)).toEqual(
-        expected.slice(0, 256)
+      expect(Array.from(selector.options, (option) => [option.value, option.textContent])).toEqual(
+        expected.slice(0, 256).map((id) => [id, id])
       );
       expect(transition.snapshot.returnedCount).toBe(256);
       pageCounts.push([transition.snapshot.returnedCount, second.value.result.returnedCount]);
@@ -311,6 +360,10 @@ export async function verifyKnownAnswerDensityInteraction(
       back.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       expect(transition.snapshot.status).toBe('IDLE');
       expect(inspector.element.hidden).toBe(true);
+      expect(inspector.element.getAttribute('aria-hidden')).toBe('true');
+      expect(back.element.hidden).toBe(true);
+      expect(back.element.getAttribute('aria-hidden')).toBe('true');
+      expect(selector.options).toHaveLength(0);
       expect(parent.getObjectByName(SEMANTIC_DETAIL_OVERLAY_NAME)).toBeUndefined();
       expect(posted).toHaveLength(beforeReturn);
       assertParentUnchanged();
