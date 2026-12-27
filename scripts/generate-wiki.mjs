@@ -17,6 +17,10 @@ if (!existsSync(manifestPath)) {
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const pageByAuthority = new Map([
+  ['distributed-compute-capability-plan', 'Distributed-Compute-Capability-Expansion'],
+  ['proposed-interchangeable-compute-transport-contract', 'Interchangeable-Compute-Transport-RFC'],
+  ['layered-datasphere-target-design', 'Layered-Generative-Datasphere'],
+  ['layered-datasphere-execution-detail', 'Layered-Datasphere-Roadmap'],
   ['product-research-architecture', 'Vision-and-Roadmap'],
   ['semantic-embodiment-vision-clarification', 'Semantic-Embodiment-Vision-Clarification'],
   ['full-moneta-semantic-embodiment-architecture', 'Full-Moneta-Semantic-Embodiment-Architecture'],
@@ -37,6 +41,9 @@ const pageByAuthority = new Map([
   ['local-delivery-control-core-decision', 'Local-Delivery-Control-Core-ADR'],
   ['foreground-fixture-runner-plan', 'Foreground-Fixture-Runner-Plan'],
   ['foreground-fixture-runner-decision', 'Foreground-Fixture-Runner-ADR'],
+  ['proposed-mac-assisted-analysis-rfc', 'Mac-Assisted-Analysis-RFC'],
+  ['mac-quest-architecture-proposal', 'Mac-and-Quest-Architecture'],
+  ['qca6-mac-assisted-analysis-plan', 'QCA6-Mac-Assisted-Analysis'],
   ['a27-0-authority-version-decision', 'A27-0-Authority-Version-Decision'],
   ['semantic-snapshot-forma-admission-rfc', 'Semantic-Snapshot-Forma-Admission-RFC'],
   ['product-ux-design-doctrine', 'User-Experience-Design-Doctrine'],

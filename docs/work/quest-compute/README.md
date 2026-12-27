@@ -8,6 +8,10 @@
 
 Recover frame-time, CPU, memory and thermal headroom on Quest using the execution surfaces Nemosyne already owns before considering native-host escape hatches.
 
+## Next batch
+
+[QCA6-A1 — Mac-assisted analysis](QCA6_MAC_ASSISTED_ANALYSIS.md) compares a direct density query with a loopback worker on the same machine. It can run without a headset. Keep the existing physical measurements open and reserve device or streaming work for a separate decision under [RFC 0017](../../rfcs/0017-mac-assisted-analysis.md).
+
 ## Sequence
 
 1. [QCA0 baseline](QCA0_BASELINE.md)
