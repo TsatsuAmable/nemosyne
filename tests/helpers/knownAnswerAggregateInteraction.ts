@@ -218,6 +218,42 @@ export async function verifyKnownAnswerAggregateInteraction(): Promise<void> {
     expect(scene.children).toContain(node.group);
     const parentGroup = node.group!;
     const parentMeshes = [...node.artifact!.nodeMeshes];
+    // Copy numeric geometry and transforms rather than retaining mutable aliases.
+    // A renderer that reuses the same Mesh while altering its geometry must fail.
+    const geometryState = (mesh: THREE.Mesh) => ({
+      position: mesh.position.toArray(),
+      quaternion: mesh.quaternion.toArray(),
+      scale: mesh.scale.toArray(),
+      vertices: Array.from(mesh.geometry.getAttribute('position').array),
+      indices: mesh.geometry.index ? Array.from(mesh.geometry.index.array) : null,
+    });
+    const originalParents = parentMeshes.map((mesh) => ({
+      mesh,
+      geometry: mesh.geometry,
+      state: geometryState(mesh),
+    }));
+    const originalGroupTransform = {
+      position: parentGroup.position.toArray(),
+      quaternion: parentGroup.quaternion.toArray(),
+      scale: parentGroup.scale.toArray(),
+    };
+    const assertOriginalParentGeometry = () => {
+      expect(node.group).toBe(parentGroup);
+      expect(scene.children).toContain(parentGroup);
+      expect({
+        position: parentGroup.position.toArray(),
+        quaternion: parentGroup.quaternion.toArray(),
+        scale: parentGroup.scale.toArray(),
+      }).toEqual(originalGroupTransform);
+      expect(node.artifact!.nodeMeshes).toHaveLength(originalParents.length);
+      for (const [index, original] of originalParents.entries()) {
+        const current = node.artifact!.nodeMeshes[index];
+        expect(current).toBe(original.mesh);
+        expect(current.parent).toBe(parentGroup);
+        expect(current.geometry).toBe(original.geometry);
+        expect(geometryState(current)).toEqual(original.state);
+      }
+    };
     const authority = {
       executionPort: port,
       generation,
@@ -288,6 +324,7 @@ export async function verifyKnownAnswerAggregateInteraction(): Promise<void> {
       expect(batch.count).toBe(250);
       expect([...batch.userData.observationIds].sort()).toEqual(expectedIds);
       expect(parentGroup.children).toContain(parent);
+      assertOriginalParentGeometry();
       // Verify exact fields at a nontrivial offset, not just a cached overview.
       const member = members[123];
       const beforeInspect = posted.length;
@@ -334,7 +371,7 @@ export async function verifyKnownAnswerAggregateInteraction(): Promise<void> {
       expect(posted.length).toBe(beforeWrong);
       expect(transition.snapshot.status).toBe('IDLE');
       expect(parentGroup.getObjectByName(SEMANTIC_DETAIL_OVERLAY_NAME)).toBeUndefined();
-      expect(node.artifact!.nodeMeshes).toEqual(parentMeshes);
+      assertOriginalParentGeometry();
       expect(surface.currentNode).toBe(node);
     }
     // Dataset identity mismatch must not dispatch a detail request.
