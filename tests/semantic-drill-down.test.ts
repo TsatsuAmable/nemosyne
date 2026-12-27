@@ -508,3 +508,11 @@ describe('MonetaBench MBI-01 density calibration — first page and direct autho
     30_000
   );
 });
+
+describe('MonetaBench MBI-03 source-edge calibration', () => {
+  it('preserves exact topology, rendered endpoints and bounded graph selection across all three variants', async () => {
+    const { verifyKnownAnswerGraphInteraction } =
+      await import('./helpers/knownAnswerGraphInteraction.ts');
+    await verifyKnownAnswerGraphInteraction();
+  }, 120_000);
+});
