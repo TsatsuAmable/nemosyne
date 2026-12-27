@@ -122,7 +122,7 @@ Validated critical/high findings pre-empt affected feature work. Candidate findi
 | --- | --- | --- |
 | **scriptc** | **DEFERRED FOR QUEST/WEBXR** | Native CLI/sidecar/tool target plus demonstrated T0-T2 parity and operational benefit. [Plan](roadmap/SCRIPTC_NATIVE_TYPESCRIPT_EVALUATION.md) |
 | **Native Quest/Hexagon** | **UNSCHEDULED** | Browser/WASM/render optimization misses a measured requirement native could meet. [Quest SoC report](architecture/QUEST3_SOC_ARCHITECTURE_PERFORMANCE_REPORT.md) |
-| **World-model substrate** | **UNSCHEDULED** | Named evidence-triggered problem beyond bounded Forma/System-1/System-2. |
+| **World-model substrate** | **UNSCHEDULED** | Named evidence-triggered problem beyond bounded Forma/System-1/System-2. MBI-04 offline reference (#1113), no L3 qualification. |
 | **Forkable metaphors** | **PROPOSED / UNSCHEDULED** | [RFC 0016](rfcs/0016-forkable-metaphors.md): review governed visual authoring before scheduling implementation. |
 
 ## Completed / historical status
