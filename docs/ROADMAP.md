@@ -42,7 +42,7 @@ parallel when disjoint: UXR4/5 physical qualification + QCA physical attribution
 then: P1-WP -> P1-WQ -> PT9/PT10
 ```
 
-**DC0–DC9 / LGD** — planned; QCA6-A1 next QCA batch; DC0 physical baseline; early DC8a. [DC](work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md), [LGD](work/LAYERED_DATASPHERE_ROADMAP.md).
+**DC0–DC9 / LGD** — planned; QCA6-A1 next QCA batch; DC0 physical baseline; early DC8a. [DC](work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md), [LGD](work/LAYERED_DATASPHERE_ROADMAP.md), [SR](work/SOFTWARE_REUSE_PROTOTYPES.md) (disjoint IEG→SR11→SR2→SR3).
 
 ## Forward dependency spine
 
