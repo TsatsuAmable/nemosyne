@@ -488,3 +488,11 @@ describe('Stream A A1 semantic drill-down V1 contract', () => {
     });
   });
 });
+
+describe('MonetaBench MBI-02 public aggregate interaction calibration', () => {
+  it('traces known aggregate membership through Worker, real scene projection, inspection and return', async () => {
+    const { verifyKnownAnswerAggregateInteraction } =
+      await import('./helpers/knownAnswerAggregateInteraction.ts');
+    await verifyKnownAnswerAggregateInteraction();
+  }, 30_000);
+});
