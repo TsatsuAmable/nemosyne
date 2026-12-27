@@ -2,7 +2,7 @@
 
 26 December 2026 | Proposed design accompanying [PR #1100](https://github.com/TsatsuAmable/nemosyne/pull/1100). [Audit/matrix](SOFTWARE_REUSE_AUDIT.md) and [prototype plan](../work/SOFTWARE_REUSE_PROTOTYPES.md). Subordinate to [governing vision](../Nemosyne_Definitive_Vision_and_Roadmap.md), [Full Moneta](FULL_MONETA_SEMANTIC_EMBODIMENT_ARCHITECTURE_PLAN.md), [layered world design](LAYERED_GENERATIVE_DATASPHERE.md), [DC programme](../work/DISTRIBUTED_COMPUTE_CAPABILITY_EXPANSION.md) and [interchangeable transport RFC](../rfcs/0018-interchangeable-compute-transport.md). No runtime, public schema, implementation dependency or service approval in this proposal.
 
-[RFC 0017](../rfcs/0017-mac-assisted-analysis.md) and [QCA6-A1](../work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md) retain their narrower scheduled loopback scope (same WASM, no headset or network); the reuse proposals do not expand it.
+[RFC 0017](../rfcs/0017-mac-assisted-analysis.md) and [QCA6-A1](../work/quest-compute/QCA6_MAC_ASSISTED_ANALYSIS.md) retain their narrower scheduled loopback scope (same WASM, no headset or remote networking); the reuse proposals do not expand it.
 
 ## Design principle
 
