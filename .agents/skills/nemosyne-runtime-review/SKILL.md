@@ -40,3 +40,7 @@ Lead with prioritised findings, each containing:
 - smallest justified fix and a regression falsifier.
 
 Separate reproduced defects, statically established defects/redundant work, and profiling hypotheses. A defective test does not prove the product is broken. Green focused tests do not establish repository-wide health. Report exact commands/results, unrun checks, reviewed SHA, and whether files changed. Prefer fewer supported findings to speculative breadth.
+
+## Working artifact handoff
+
+Consume the assigned task ID/scope, governing accepted specification/source revision, candidate identity and existing evidence references; resolve their roles through [the documentation index](../../../docs/PROJECT_DOCS_INDEX.md). Read only the needed spans. A stale governing source, contradictory draft or missing acceptance blocks affected progressing work; preserve custody and report the exact decision dependency. Return the same task/source/candidate references with findings, actual checks/results, missing or unrun evidence, residual limits and next owner. A helper pass, worker report or draft cannot establish production/device qualification or widen the assignment. See [RFC0015](../../../docs/rfcs/0015-nemosyne-delivery-loop.md) for the bounded record contracts; do not duplicate them here.

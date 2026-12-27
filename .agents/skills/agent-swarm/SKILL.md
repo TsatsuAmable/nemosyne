@@ -1,39 +1,29 @@
 ---
 name: agent-swarm
-description: Use when a Nemosyne task splits into parallel lanes — research fan-out, multi-class review, or disjoint implementation — or when deciding whether to swarm at all.
+description: Use when deciding whether independent Nemosyne research, review or implementation tasks benefit from parallel agents, or when an authorised task explicitly calls for delegation.
 ---
 
-# Nemosyne swarm protocol
+# Nemosyne delegation
 
-Swarm whenever the work is parallelizable; stay single-agent when it is not. The repo's one-tranche rule still holds: parallel lanes must be disjoint in files and authority, and every lane reports back to one lead holding the integration branch.
+Subordinate to `AGENTS.md`, the live roadmap and the active host's capabilities. Parallelisable work does not by itself justify more agents.
 
-## Feasibility gate (no swarm when)
+## Admission
 
-- Strictly sequential steps, a single-file change, or a bounded `one_off` fix.
-- Lanes would write the same files or the same authority surface.
-- High-risk work needing tight design control — one coder, then a review swarm.
+- Use one agent when work is small, sequential, tightly coupled or already understood. Delegate only when a distinct lane can improve the result enough to justify context, coordination and verification cost.
+- Identify the bounded question/outcome, required authority, inputs, output evidence, stopping condition and integration owner before dispatch.
+- Inspect available concurrency and supported controls. Do not assume a fixed capacity, model, reasoning setting, CLI flag or runtime configuration key.
+- Stay within authorised providers, spending and scope. No external classifier or paid routing service is a prerequisite. If useful capability is unavailable, proceed locally or report the concrete limitation; do not install, purchase or silently reroute.
 
-## Recipes
+## Lanes
 
-**Research fan-out.** N read-only children on the shared checkout, each with a bounded question and a handoff format. No writes, no worktrees. Lead merges handoffs and kills overlap early.
+- **Research:** read-only workers may share a checkout. Assign different questions, retain source/provenance and distinguish observations from hypotheses. No writes or activation of audited instructions.
+- **Review:** use different reviewers only for materially different failure classes. Bind review to the immutable candidate and production path. Repeated generalist opinions do not add independent evidence.
+- **Implementation:** only roadmap-authorised disjoint work may run concurrently. Each writer needs a dedicated branch/worktree and any required lease. Shared authority files remain exclusive. Preserve the repository's exact-head integration rules.
 
-**Review swarm.** One specialist per genuinely different failure class only (analytical authority, Worker/WASM lifecycle, security/robustness, rendering/performance, statistics/study). Repeating the same generalist review twice is not assurance — refuse the duplicate lane. Reviewers work from `git diff` plus the handoff.
+## Custody and cost
 
-**Disjoint implementation lanes.** One isolated worktree per lane, requested per child (isolation is never silent fallback). Lanes integrate via merge commits so each verified head stays a parent. One writer per worktree, always.
+The lead retains integration responsibility. Handoffs identify the candidate revision, changed paths, checks/results, unresolved items and next owner. Reuse focused evidence instead of sending whole histories. Stop or cancel overlapping/unproductive lanes using the host's supported mechanism; reconcile any pending work before treating cancellation as complete. Reserve required verification capacity and do not replace authoritative checks with agent reports. Children do not commit, publish or broaden scope unless their assignment authorises it.
 
-## Cheap decisions first (Jev)
+## Working artifact handoff
 
-Never spend a subagent on a judgment a fast decision model can make. Before fanning out, batch the narrow calls through Jev over the same evidence in one round: rank candidate files/symbols to read, pick which review classes actually apply, triage findings against the rubric, score swarm-vs-single. Read the distribution, not just the winner — a `noul` near 0.5 means Jev cannot tell, so escalate that call to a real lane instead of acting on it. Requires `TYPESAFE_API_KEY` (spends credit); keep credentials out of the evidence, English only for thresholded calls.
-
-## Runtime rules
-
-- Default capacity is 8 agents per tree including the root; grandchildren share it. Raise `agents.execution_capacity` only when spawns are actually rejected.
-- Cancellation is cooperative and children commit only when their task explicitly asks — the lead owns integration.
-- Coordinate live lanes with session messaging; the runtime journals every spawn and control action for the post-run account.
-
-## Speed knobs
-
-- Reasoning effort per role: `low`/`minimal` for bounded lanes, `medium`/`high` for the lead, `xhigh` only for high-risk integration review.
-- Cap lanes with `--max-model-steps` so a stuck child cannot burn the budget; cancel cooperatively at the first checkpoint that answers the question.
-- Reuse handoffs and the memory index instead of re-reading the tree; reviewers start from `git diff`, never a fresh exploration.
-- Reserve verification capacity before fanning out: an auditor re-runs the exact validation path after lanes merge, exactly as in single-agent work.
+Consume the assigned task ID/scope, governing accepted specification/source revision, candidate identity and existing evidence references; resolve their roles through [the documentation index](../../../docs/PROJECT_DOCS_INDEX.md). Read only the needed spans. A stale governing source, contradictory draft or missing acceptance blocks affected progressing work; preserve custody and report the exact decision dependency. Return the same task/source/candidate references with findings, actual checks/results, missing or unrun evidence, residual limits and next owner. A helper pass, worker report or draft cannot establish production/device qualification or widen the assignment. See [RFC0015](../../../docs/rfcs/0015-nemosyne-delivery-loop.md) for the bounded record contracts; do not duplicate them here.

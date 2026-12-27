@@ -42,6 +42,8 @@
     "format:check": "prettier --check \"src/**/*.{js,mjs,ts}\" \"tests/**/*.{js,mjs,ts}\" \"dev/**/*.{js,mjs,ts}\" vite.config.ts vitest.config.ts vitest.coverage.config.ts vitest.fast.config.ts vitest.ui.config.ts vitest.wasm.config.ts playwright.collaboration.config.ts",
     "typecheck": "tsc --noEmit",
     "docs:check": "node scripts/check-docs.mjs",
+    "harness:check": "node scripts/check-agent-harness.mjs",
+    "harness:test": "node --test scripts/tests/check-agent-harness.test.mjs",
     "ci:actions-check": "node scripts/check-actions-pinned.mjs",
     "governance:policy": "node scripts/check-governance-policy.mjs",
     "governance:promotion": "node scripts/check-promotion-evidence.mjs",
@@ -81,7 +83,9 @@
     "governance:findings:write": "node scripts/render-review-findings.mjs --write",
     "rfl:loop": "node scripts/rfl-loop.mjs",
     "review:duplication": "jscpd --min-tokens 50 --min-lines 10 --reporters markdown,console --output reports/duplication src tests",
-    "review:test-quality": "node scripts/reviewer-test-quality.mjs"
+    "review:test-quality": "node scripts/reviewer-test-quality.mjs",
+    "delivery": "node tools/delivery-loop/cli.mjs",
+    "delivery:test": "node --test tools/delivery-loop/tests/*.test.mjs"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.2",
