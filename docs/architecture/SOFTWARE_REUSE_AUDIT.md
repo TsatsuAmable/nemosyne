@@ -3,6 +3,8 @@
 26 December 2026 | Proposed research evidence; not an ADR or dependency approval.
 Scope: [PR #1100](https://github.com/TsatsuAmable/nemosyne/pull/1100), head `edd08b76ccaf9b8262b7227b0e0568afd2d0110e`, base/main `028b08aab57a6a85be3f63800d3c682763fbfe30` at audit. Repository MIT. Result: **extend the existing instrument; buy no machinery; adopt narrowly, after comparison.** This is LGD0/DC preflight input, not a claim that LGD0's production trace or any qualification is complete.
 
+Historical audit snapshot retained; subsequent reconciliation preserves RFC 0017 and QCA6-A1 on main, and renumbers the proposed broader transport RFC to 0018. This is not a new source audit.
+
 ## Method and confidence
 
 GitHub recursive tree (2,285 entries, not truncated), manifests, current architecture/vision/roadmap, PR #1100's RFC and DC/LGD designs, and selected source implementations inspected at the head above. Directory/file counts are inventory, not proof of execution or removable LOC. Selected source excerpts establish concrete reuse seams; this is a subsystem-wide static audit, not exhaustive line-by-line review or a benchmark. Evidence grades: **S** source implementation inspected; **I** tree/manifest evidence only; **U** upstream capability documented. No local installation, timing, hardware, transitive dependency audit or commercial eligibility verification. Candidate performance below is a hypothesis, not observed gains.
