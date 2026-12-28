@@ -46,7 +46,7 @@ for (const changeQuestion of [false, true]) {
     const status = page.locator('#review-direct-action-state');
     await expect(status).toContainText(/compilation (ready|refused|discarded)/i);
     const critique = page.locator('#review-direct-critique');
-    if (await critique.isEnabled()) {
+    if ((await critique.getAttribute('disabled')) === null) {
       await page.locator('#review-direct-note').fill('Check the grouping.');
       await critique.click();
       await expect(status).toContainText('Attributable critique recorded');
