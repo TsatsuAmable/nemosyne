@@ -112,6 +112,7 @@ import {
   verifyDirectDistributionBindingRequestV1,
   type DirectDistributionBindingV1,
 } from '../moneta/representation/DirectDistributionBindingV1.ts';
+import type { DirectCaptureTicket, DirectCompileTicket } from './domain/DirectCompileTicket.ts';
 import { InlineAnalyticalPort } from './ports/InlineAnalyticalPort.ts';
 import {
   type RepresentationSearchResult,
@@ -213,6 +214,8 @@ export class AtlasCore {
    * analytical implementation.
    */
   private _workerDatasetPayload: DatasetPayload | null = null;
+  // Preview and standalone capture compete for the same live export slot.
+  private _directSequence = 0;
   private _activeDirectDistributionCapture: {
     readonly binding: DirectDistributionBindingV1;
     readonly request: DistributionEmbodimentRequestV1;
@@ -237,6 +240,8 @@ export class AtlasCore {
   }
 
   private _clearRuntimeIssuedDirectSnapshots(): void {
+    // Fence pending work even when a restart reuses the generation.
+    this._directSequence += 1;
     this._revokeRuntimeIssuedDirectSnapshots();
     this._activeDirectDistributionCapture = null;
   }
@@ -565,53 +570,101 @@ export class AtlasCore {
   async captureDirectDistributionBinding(
     request: DistributionEmbodimentRequestV1,
   ): Promise<DirectDistributionBindingV1 | null> {
+    const ticket = this._beginDirectCapture(request);
+    if (!ticket) return null;
+    const binding = await this._acquireDirectBinding(ticket);
+    if (!binding || !this._isDirectCaptureCurrent(ticket)) return null;
+    this._publishDirectCapture(ticket, binding);
+    return binding;
+  }
+
+  private _beginDirectCapture(request: DistributionEmbodimentRequestV1): DirectCaptureTicket | null {
     const port = this._executionPort;
-    if (!port) return null;
-    const fingerprint = this.datasetFingerprint ?? '';
-    const version = this.datasetVersion;
-    const generation = this._generation;
+    const fingerprint = this.datasetFingerprint;
     const handle = this._aggregate.analytical.currentHandle;
-    if (!fingerprint) return null;
+    if (!port || !fingerprint || (!port.isAsync && !handle)) return null;
+    const copy = structuredClone(request);
+    Object.freeze(copy.quantileProbabilities);
+    return {
+      sequence: ++this._directSequence,
+      port,
+      generation: this._generation,
+      datasetVersion: this.datasetVersion,
+      replacementEpoch: this._datasetReplacementEpoch,
+      fingerprint,
+      kernelVersion: this.kernelVersion(),
+      handle,
+      request: Object.freeze(copy),
+    };
+  }
+
+  private _isDirectCaptureCurrent(ticket: DirectCaptureTicket): boolean {
+    return ticket.sequence === this._directSequence &&
+      ticket.port === this._executionPort &&
+      ticket.generation === this._generation &&
+      ticket.datasetVersion === this.datasetVersion &&
+      ticket.replacementEpoch === this._datasetReplacementEpoch &&
+      ticket.fingerprint === this.datasetFingerprint &&
+      ticket.kernelVersion === this.kernelVersion() &&
+      (ticket.port.isAsync || ticket.handle === this._aggregate.analytical.currentHandle);
+  }
+
+  private _beginDirectCompile(request: DistributionEmbodimentRequestV1): DirectCompileTicket {
+    const context = this.getActiveContextBinding();
+    if (!context) throw new Error('[AtlasCore] Direct compilation requires a committed investigation context');
+    const ticket = this._beginDirectCapture(request);
+    if (!ticket) throw new Error('[AtlasCore] Direct distribution compilation refused: Rust binding unavailable or stale');
+    return { ...ticket, context };
+  }
+
+  private _assertDirectCompileCurrent(ticket: DirectCompileTicket): void {
+    if (!this._isDirectCaptureCurrent(ticket)) {
+      throw new Error('[AtlasCore] Direct distribution compilation refused: Rust binding unavailable or stale');
+    }
+    this.assertCanAdopt(ticket.context);
+  }
+
+  /** Acquire and verify only. Neither registration nor a reply may publish. */
+  private async _acquireDirectBinding(
+    ticket: DirectCaptureTicket | DirectCompileTicket,
+  ): Promise<DirectDistributionBindingV1 | null> {
+    const { port, fingerprint, datasetVersion: version, generation, handle, request } = ticket;
     if (port.isAsync) {
       if (!(await this._registerCurrentDatasetInWorker(fingerprint, version))) return null;
-    } else if (!handle) {
-      return null;
+      if (!this._isDirectCaptureCurrent(ticket)) return null;
+      if ('context' in ticket) this.assertCanAdopt(ticket.context);
     }
-
+    const requestId = `adirect-${++this._requestSeq}`;
     const result = await port.execute<DirectDistributionBindingV1>({
-      requestId: `adirect-${++this._requestSeq}`,
+      requestId,
       operation: 'directDistributionBinding',
       dataset: { fingerprint, version },
       generation,
       ...(port.isAsync ? {} : { handle }),
       params: request as unknown as Record<string, unknown>,
     });
+    if (!this._isDirectCaptureCurrent(ticket)) return null;
+    if ('context' in ticket) this.assertCanAdopt(ticket.context);
     const binding = result.value;
-    if (!binding || result.datasetFingerprint !== fingerprint) return null;
-    if (
-      port !== this._executionPort ||
-      generation !== this._generation ||
-      version !== this.datasetVersion ||
-      fingerprint !== (this.datasetFingerprint ?? '') ||
-      binding.datasetFingerprint !== fingerprint
-    ) {
-      return null;
-    }
-    const liveKernelVersion = this.kernelVersion();
-    if (!port.isAsync && (!liveKernelVersion || binding.kernelVersion !== liveKernelVersion)) {
-      return null;
-    }
-    const verified = verifyDirectDistributionBindingRequestV1(binding, request);
+    if (!binding || result.requestId !== requestId || result.generation !== generation ||
+        result.datasetVersion !== version || result.datasetFingerprint !== fingerprint ||
+        binding.datasetFingerprint !== fingerprint) return null;
+    // A Worker-only Atlas relies on its port to verify independent kernel provenance.
+    if (!port.isAsync && !ticket.kernelVersion) return null;
+    if (ticket.kernelVersion !== null && binding.kernelVersion !== ticket.kernelVersion) return null;
+    return verifyDirectDistributionBindingRequestV1(binding, request);
+  }
+
+  private _publishDirectCapture(ticket: DirectCaptureTicket, binding: DirectDistributionBindingV1): void {
     this._activeDirectDistributionCapture = {
-      binding: verified,
-      request: structuredClone(request),
-      executionPort: port,
-      generation,
-      datasetVersion: version,
-      datasetFingerprint: fingerprint,
-      kernelVersion: verified.kernelVersion,
+      binding,
+      request: ticket.request,
+      executionPort: ticket.port,
+      generation: ticket.generation,
+      datasetVersion: ticket.datasetVersion,
+      datasetFingerprint: ticket.fingerprint,
+      kernelVersion: binding.kernelVersion,
     };
-    return verified;
   }
 
   /**
@@ -2164,67 +2217,33 @@ export class AtlasCore {
       readonly critiqueFeedback?: readonly AttributableCritiqueV1[];
     },
   ): Promise<DirectEmbodimentCompileResult> {
-    const previousExecutionPort = this._executionPort;
-    const previousGeneration = this._generation;
-    const previousDatasetVersion = this.datasetVersion;
-    const previousDatasetFingerprint = this.datasetFingerprint ?? '';
-    const previousKernelVersion = this.kernelVersion();
-    const previousCapture = this._activeDirectDistributionCapture;
-    const previousSnapshots = [...this._runtimeIssuedDirectSnapshotRefs].map((snapshot) => ({
-      snapshot,
-      record: runtimeIssuedDirectSnapshotLedger.get(snapshot),
-    }));
-    let snapshot: SemanticSnapshotV1 | undefined;
-    let candidateCapture: typeof this._activeDirectDistributionCapture | undefined;
-    try {
-      const binding = await this.captureDirectDistributionBinding(request);
-      if (!binding) {
-        throw new Error(
-          '[AtlasCore] Direct distribution compilation refused: Rust binding unavailable or stale'
-        );
-      }
-      candidateCapture = this._activeDirectDistributionCapture;
-      snapshot = normalizeDirectDistributionBindingToSnapshot(binding);
+    const ticket = this._beginDirectCompile(request);
+    const settings = structuredClone(options);
+    const binding = await this._acquireDirectBinding(ticket);
+    if (!binding) {
+      throw new Error('[AtlasCore] Direct distribution compilation refused: Rust binding unavailable or stale');
+    }
+    const snapshot = normalizeDirectDistributionBindingToSnapshot(binding);
+    this._assertDirectCompileCurrent(ticket);
 
-      // Revoke the prior snapshot before issuing the replacement so this Atlas
-      // instance never retains more than one live direct-distribution authority.
-      // This intentionally leaves the active capture carrier untouched.
+    // Forma needs a runtime-issued candidate during synchronous admission.
+    // Keep the prior snapshot and export intact until the plan succeeds.
+    issueRuntimeIssuedDirectSnapshot(snapshot, {
+      owner: this,
+      executionPort: ticket.port,
+      generation: ticket.generation,
+      datasetVersion: ticket.datasetVersion,
+      datasetFingerprint: ticket.fingerprint,
+      kernelVersion: binding.kernelVersion,
+    });
+    try {
+      const compiled = this._aggregate.compileDirectEmbodiment({ ...settings, snapshot }, ticket.context);
       this._revokeRuntimeIssuedDirectSnapshots();
-      issueRuntimeIssuedDirectSnapshot(snapshot, {
-        owner: this,
-        executionPort: this._executionPort!,
-        generation: this._generation,
-        datasetVersion: this.datasetVersion,
-        datasetFingerprint: this.datasetFingerprint ?? '',
-        kernelVersion: binding.kernelVersion,
-      });
       this._runtimeIssuedDirectSnapshotRefs.add(snapshot);
-      return this.compileDirectEmbodiment({ ...options, snapshot });
+      this._publishDirectCapture(ticket, binding);
+      return compiled;
     } catch (error) {
-      if (snapshot) {
-        revokeRuntimeIssuedDirectSnapshot(snapshot);
-        this._runtimeIssuedDirectSnapshotRefs.delete(snapshot);
-      }
-      const sameRuntimeIdentity =
-        this._executionPort === previousExecutionPort &&
-        this._generation === previousGeneration &&
-        this.datasetVersion === previousDatasetVersion &&
-        (this.datasetFingerprint ?? '') === previousDatasetFingerprint &&
-        this.kernelVersion() === previousKernelVersion;
-      if (sameRuntimeIdentity) {
-        for (const previous of previousSnapshots) {
-          if (previous.record) {
-            issueRuntimeIssuedDirectSnapshot(previous.snapshot, previous.record);
-            this._runtimeIssuedDirectSnapshotRefs.add(previous.snapshot);
-          }
-        }
-        if (
-          candidateCapture !== undefined &&
-          this._activeDirectDistributionCapture === candidateCapture
-        ) {
-          this._activeDirectDistributionCapture = previousCapture;
-        }
-      }
+      revokeRuntimeIssuedDirectSnapshot(snapshot);
       throw error;
     }
   }

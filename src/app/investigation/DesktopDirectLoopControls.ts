@@ -105,6 +105,7 @@ export function mountDesktopDirectLoopControls(
 
   let pending = false;
   let compiling = false;
+  let compileEpoch = 0;
   let checkingEvidence = false;
   let disposed = false;
   let checkEpoch = 0;
@@ -146,24 +147,24 @@ export function mountDesktopDirectLoopControls(
 
   compileButton.addEventListener('click', () => {
     if (!compileDirectDistribution || compiling || disposed || !atlas.datasetFingerprint) return;
+    const epoch = ++compileEpoch;
     compiling = true;
-    lastMessage = '';
+    lastMessage = 'Acquiring Rust direct binding and compiling governed snapshot…';
     const fingerprint = atlas.datasetFingerprint;
-    state.textContent = 'Acquiring Rust direct binding and compiling governed snapshot…';
     refresh();
     void compileDirectDistribution().then((result) => {
-      if (disposed) return;
-      if (atlas.datasetFingerprint !== fingerprint || currentCompilation()?.compilationId !== result.compilationId) {
+      if (disposed || epoch !== compileEpoch) return;
+      if (atlas.datasetFingerprint !== fingerprint || currentCompilation() !== result) {
         lastMessage = 'Direct compilation discarded: dataset or committed context changed.';
         return;
       }
       lastMessage = `Governed direct compilation ready · ${result.compilationId}; active decision unchanged until an explicit researcher action.`;
       onChanged?.();
     }).catch((error: unknown) => {
-      if (disposed) return;
+      if (disposed || epoch !== compileEpoch) return;
       lastMessage = `Direct compilation refused: ${error instanceof Error ? error.message : String(error)}`;
     }).finally(() => {
-      if (disposed) return;
+      if (disposed || epoch !== compileEpoch) return;
       compiling = false;
       refresh();
     });
@@ -282,6 +283,8 @@ export function mountDesktopDirectLoopControls(
       queueMicrotask(refresh);
     }),
     eventBus.on(WorldTopics.INVESTIGATION_CONTEXT_COMMITTED, () => {
+      // A new question need not wait for the old reply.
+      compiling = false;
       lastMessage = '';
       queueMicrotask(refresh);
     }),

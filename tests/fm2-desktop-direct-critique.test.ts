@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WorldEventBus, WorldTopics } from '../src/utils/EventBus.ts';
 import { AtlasCore } from '../src/atlas/AtlasCore.ts';
 import { Dataset, ColumnType } from '../src/data/Dataset.ts';
 import { makeKernelMockBridge } from './helpers/kernelMock.ts';
@@ -140,6 +141,37 @@ describe('FM2 direct critique controls use the product NIL command path', () => 
     expect(atlas.getActiveDirectCompileResult()).toBeUndefined();
     expect(document.getElementById('review-direct-prefer')?.hasAttribute('disabled')).toBe(true);
     controls.dispose();
+  });
+
+  it('leaves a newer desktop request pending after a superseded failure', async () => {
+    mountRail();
+    const atlas = liveAtlas();
+    const bus = new WorldEventBus();
+    const fail: Array<(error: Error) => void> = [];
+    const compile = () => new Promise<DirectEmbodimentCompileResult>((_, reject) => {
+      fail.push(reject);
+    });
+    const controls = mountDesktopDirectLoopControls(atlas, new NilExecutor(), bus, undefined, undefined, compile);
+    const button = document.getElementById('review-direct-compile')!;
+    const status = document.getElementById('review-direct-action-state')!;
+    try {
+      button.click();
+      commitDirectContext(atlas);
+      bus.emit(WorldTopics.INVESTIGATION_CONTEXT_COMMITTED);
+      await Promise.resolve();
+      button.click();
+      expect(fail).toHaveLength(2);
+      fail[0]!(new Error('obsolete failure'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(button.hasAttribute('disabled')).toBe(true);
+      expect(status.textContent).toContain('Acquiring Rust direct binding');
+      fail[1]!(new Error('current failure'));
+      await vi.waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+      expect(status.textContent).toContain('current failure');
+    } finally {
+      controls.dispose();
+      atlas.dispose();
+    }
   });
 
   it('keeps the visible discard refusal after a committed context changes during compilation', async () => {

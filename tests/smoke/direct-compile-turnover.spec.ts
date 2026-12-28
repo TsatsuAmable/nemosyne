@@ -54,8 +54,8 @@ for (const changeQuestion of [false, true]) {
     await expect(page.locator('#review-direct-critique-id option')).toHaveCount(changeQuestion ? 0 : 1);
     if (!changeQuestion) return;
     await expect(status).toContainText(/compilation (refused|discarded)/i);
-    await expect(critique).toBeDisabled();
-    await expect(page.locator('#review-direct-prefer')).toBeDisabled();
+    await expect(critique).toHaveAttribute('disabled', '');
+    await expect(page.locator('#review-direct-prefer')).toHaveAttribute('disabled', '');
     await expect(page.locator('#review-direct-target option')).toHaveCount(0);
     const downloading = page.waitForEvent('download');
     await page.locator('#continuity-export-package').click();
