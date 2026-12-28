@@ -81,6 +81,27 @@ describe('T01 production journey intent identity', () => {
     expect(f.state().activation?.activationEpoch).toBeGreaterThan(before.activationEpoch);
     expect(f.atlas.aggregate.discoveries.get(b)?.hypothesis).toBe('HB');
   });
+  it('keeps the accepted selection and its observer together when two requests overlap', async () => {
+    const seen: Array<[number, string | null | undefined]> = [];
+    const f = fixture((sequence) => {
+      seen.push([sequence, f.journey.snapshot().activeDiscoveryId]);
+    });
+    const notice = await f.journey.observe('A pattern');
+    const a = await f.journey.ask(notice.id, 'A?');
+    const b = await f.journey.ask(notice.id, 'B?');
+    seen.length = 0;
+    const before = f.state().sequence;
+    const [first, second] = await Promise.allSettled([
+      f.journey.selectDiscovery(a), f.journey.selectDiscovery(b),
+    ]);
+    expect(first.status).toBe('fulfilled');
+    expect(second.status).toBe('rejected');
+    expect(f.journey.snapshot().activeDiscoveryId).toBe(a);
+    expect(seen).toEqual([[before + 1, a]]);
+
+    await f.journey.selectDiscovery(b);
+    expect(seen).toEqual([[before + 1, a], [before + 2, b]]);
+  });
   it('rejects an ambiguous target before changing anything', async () => {
     const f = fixture();
     const notice = await f.journey.observe('A pattern');
