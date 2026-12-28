@@ -67,7 +67,7 @@ describe('NIL execution wiring', () => {
     const pending = new Promise<void>((_, reject) => { refuse = reject; });
     executor.register('SELECT', (cmd) => {
       seen.push(cmd.investigationId);
-      if (seen.length === 1) return pending;
+      return seen.length === 1 ? pending : undefined;
     });
 
     const first = executor.execute(command(0));
