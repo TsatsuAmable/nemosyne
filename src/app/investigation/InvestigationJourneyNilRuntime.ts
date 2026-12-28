@@ -25,26 +25,7 @@ export function bindInvestigationJourneyNilRuntime(
   options: InvestigationJourneyNilRuntimeOptions = {},
 ): () => void {
   const disposeAtlasBindings = bindAtlasNilHandlers(executor, atlas, {
-    // Atlas owns the single QUESTION/HYPOTHESISE handler in this composition so
-    // visible intent commits the context that fences direct-loop authority.
-    onContextCommitted: (command) => {
-      if (command.verb === 'QUESTION') {
-        const observationId = command.targetIds[0];
-        if (!observationId) throw new Error('NIL QUESTION requires an observation target id');
-        reasoning.ask({
-          observationId,
-          question: stringParameter(command, 'question') ?? '',
-        });
-      } else if (command.verb === 'HYPOTHESISE') {
-        const discoveryId = command.targetIds[0];
-        if (!discoveryId) throw new Error('NIL HYPOTHESISE requires a discovery target id');
-        reasoning.hypothesise({
-          discoveryId,
-          hypothesis: stringParameter(command, 'hypothesis') ?? '',
-        });
-      }
-      options.onContextCommitted?.();
-    },
+    bindIntentCommands: false,
     beforeRecordFinding: (command, finding) => {
       const discoveryId = stringParameter(command, 'discoveryId');
       if (!discoveryId) return;
@@ -92,11 +73,41 @@ export function bindInvestigationJourneyNilRuntime(
       if (discoveryId) reasoning.recordUnderstandingFromFinding(discoveryId, finding.id);
     },
   });
+  // This composition owns the targeted journey commands. Do not publish a
+  // context before the corresponding discovery edit has been validated.
+  const target = (command: NilCommand): string => {
+    if (command.investigationId !== atlas.aggregate.sessionId || command.targetIds.length !== 1) {
+      throw new Error(`NIL ${command.verb} requires exactly one target in the current investigation.`);
+    }
+    return command.targetIds[0]!;
+  };
+  const notify = (): void => { options.onContextCommitted?.(); };
+  const disposeIntentBindings = [
+    executor.register('QUESTION', (command) => {
+      const variables = command.parameters.variables;
+      if (variables !== undefined && (!Array.isArray(variables) ||
+          variables.some((value) => typeof value !== 'string'))) {
+        throw new Error('NIL QUESTION variables must be a string array.');
+      }
+      reasoning.ask({ observationId: target(command), question: stringParameter(command, 'question') ?? '' }, {
+        variablesOfInterest: variables as string[] | undefined,
+        currentTask: stringParameter(command, 'task') ?? undefined,
+      });
+    }, notify),
+    executor.register('HYPOTHESISE', (command) => {
+      reasoning.hypothesise({ discoveryId: target(command), hypothesis: stringParameter(command, 'hypothesis') ?? '' }, true);
+    }, notify),
+    executor.register('FOCUS', (command) => {
+      if (command.parameters.kind !== 'discovery') throw new Error('Unsupported journey focus target.');
+      reasoning.selectDiscovery(target(command));
+    }, notify),
+  ];
   const disposeDiscoveryBindings = bindDiscoveryNilHandlers(executor, reasoning, {
     bindIntentCommands: false,
   });
 
   return () => {
+    for (const dispose of disposeIntentBindings.reverse()) dispose();
     disposeDiscoveryBindings();
     disposeAtlasBindings();
   };

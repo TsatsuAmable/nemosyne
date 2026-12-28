@@ -9,6 +9,7 @@ import { InvestigationJourneyPanel } from '../src/vr/ui/InvestigationJourneyPane
 function emptySnapshot(): DiscoveryReasoningSnapshot {
   return {
     discoveries: [],
+    activeDiscoveryId: null,
     latestObservation: null,
     latestResult: null,
     latestFinding: null,
@@ -36,6 +37,7 @@ async function enterText(panel: InvestigationJourneyPanel, value: string): Promi
 function investigationSnapshot(): DiscoveryReasoningSnapshot {
   return {
     ...emptySnapshot(),
+    activeDiscoveryId: 'discovery-1',
     discoveries: [
       {
         schemaVersion: '1.0.0',
@@ -185,9 +187,31 @@ describe('PT5C/PT5E XR investigation presentation', () => {
     panel.dispose();
   });
 
+  it('changes discovery through the shared authoritative selection command', async () => {
+    const a = investigationSnapshot().discoveries[0]!;
+    const b = { ...a, discoveryId: 'discovery-2', question: 'Another question?' };
+    let activeDiscoveryId = a.discoveryId;
+    const selectDiscovery = vi.fn(async (id: string) => { activeDiscoveryId = id; });
+    const journey = {
+      snapshot: () => ({
+        ...investigationSnapshot(), activeDiscoveryId, discoveries: [a, b],
+      }),
+      selectDiscovery,
+    } as unknown as InvestigationJourneyController;
+    const panel = new InvestigationJourneyPanel(new THREE.Group(), journey);
+    await panel.activate('next-discovery');
+    expect(selectDiscovery).toHaveBeenCalledWith(b.discoveryId);
+    expect(panel.getRenderedSummary()).toContain('Another question?');
+    await panel.activate('previous-discovery');
+    expect(selectDiscovery).toHaveBeenCalledWith(a.discoveryId);
+    expect(panel.getRenderedSummary()).toContain('Is it stable?');
+    panel.dispose();
+  });
+
   it('shows human validation language instead of raw discovery enums', () => {
     const snapshot: DiscoveryReasoningSnapshot = {
       ...emptySnapshot(),
+      activeDiscoveryId: 'discovery-1',
       discoveries: [
         {
           schemaVersion: '1.0.0',

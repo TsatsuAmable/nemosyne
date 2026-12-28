@@ -116,6 +116,12 @@ export class InvestigationJourneyController {
     return created.discoveryId;
   }
 
+  async selectDiscovery(discoveryId: string): Promise<void> {
+    await this.executor.execute(
+      this.command('FOCUS', [requiredText(discoveryId, 'Investigation')], { kind: 'discovery' }),
+    );
+  }
+
   async hypothesise(discoveryId: string, hypothesis: string): Promise<void> {
     await this.executor.execute(
       this.command('HYPOTHESISE', [requiredText(discoveryId, 'Investigation')], {

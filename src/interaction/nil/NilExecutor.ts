@@ -41,15 +41,20 @@ export class NilSequenceError extends Error {
  */
 export class NilExecutor {
   private readonly handlers = new Map<NilVerb, NilCommandHandler>();
+  private readonly acceptedObservers = new Map<NilVerb, (command: NilCommand) => void>();
   private readonly nextSequenceByInvestigation = new Map<string, number>();
 
-  register(verb: NilVerb, handler: NilCommandHandler): () => void {
+  register(verb: NilVerb, handler: NilCommandHandler, onAccepted?: (command: NilCommand) => void): () => void {
     if (this.handlers.has(verb)) {
       throw new Error(`NIL handler already registered for ${verb}`);
     }
     this.handlers.set(verb, handler);
+    if (onAccepted) this.acceptedObservers.set(verb, onAccepted);
     return () => {
-      if (this.handlers.get(verb) === handler) this.handlers.delete(verb);
+      if (this.handlers.get(verb) === handler) {
+        this.handlers.delete(verb);
+        this.acceptedObservers.delete(verb);
+      }
     };
   }
 
@@ -74,11 +79,19 @@ export class NilExecutor {
 
     const handler = this.handlers.get(command.verb);
     if (!handler) throw new UnhandledNilCommandError(command.verb);
+    const observer = this.acceptedObservers.get(command.verb);
 
     // Advance only after the semantic operation succeeds. Failed handlers leave
     // the command replayable at the same deterministic sequence position.
     await handler(command);
     this.nextSequenceByInvestigation.set(command.investigationId, expected + 1);
+    // Observation is not part of semantic acceptance. A failing consumer
+    // cannot undo a committed command or permit it to be replayed.
+    try {
+      observer?.(command);
+    } catch (error) {
+      console.error('NIL accepted-command observer failed', error);
+    }
   }
 
   async replay(commands: readonly NilCommand[]): Promise<void> {

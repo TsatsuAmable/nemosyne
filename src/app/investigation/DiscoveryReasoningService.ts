@@ -6,7 +6,7 @@ import type {
   DiscoveryValidationStatus,
 } from '../../investigation/DiscoveryEpisode.ts';
 import { DISCOVERY_EPISODE_SCHEMA_VERSION } from '../../investigation/DiscoveryEpisode.ts';
-import type { InvestigationNode } from '../../atlas/domain/InvestigationGraph.ts';
+import type { InvestigationGraph, InvestigationNode } from '../../atlas/domain/InvestigationGraph.ts';
 
 export type DiscoveryTestOutcome = DiscoveryAnalyticalTest['outcome'];
 
@@ -20,6 +20,7 @@ export interface DiscoveryBranchSummary {
 
 export interface DiscoveryReasoningSnapshot {
   discoveries: readonly DiscoveryEpisode[];
+  activeDiscoveryId: string | null;
   latestObservation: Observation | null;
   latestResult: AnalysisResult | null;
   latestFinding: Finding | null;
@@ -76,7 +77,7 @@ export interface DiscoveryReasoningServiceOptions {
 }
 
 function requiredText(value: string, label: string): string {
-  const normalized = value.trim();
+  const normalized = value.normalize('NFC').trim();
   if (!normalized) throw new Error(`${label} is required.`);
   return normalized;
 }
@@ -104,6 +105,12 @@ function graphNodeForDiscoveryRole(
     }
   }
   return null;
+}
+
+function connectIntentEdge(graph: InvestigationGraph, source: string, target: string,
+  relationship: 'observes' | 'motivates', id: string): void {
+  if (graph.edges.some((edge) => edge.id === id)) throw new Error('Duplicate intent edge identity.');
+  graph.connect(source, target, relationship, id);
 }
 
 function sameDatasetFingerprint(
@@ -147,7 +154,29 @@ export class DiscoveryReasoningService {
   snapshot(): DiscoveryReasoningSnapshot {
     const graph = this.atlas.aggregate.graph;
     const activeGraphNodeId = graph.activeNodeId;
+    const activeContext = this.atlas.aggregate.getActiveContext();
+    // Alternative representation branches may inherit research meaning from a
+    // question node. Follow its lineage rather than guessing by question text.
+    let contextNode = activeContext ? graph.getNode(activeContext.nodeId) : undefined;
+    let activeDiscoveryId: string | null = null;
+    const visited = new Set<string>();
+    while (contextNode && !visited.has(contextNode.id)) {
+      visited.add(contextNode.id);
+      if (contextNode.metadata?.discoveryRole === 'question') {
+        const id = contextNode.metadata.discoveryId;
+        const episode = typeof id === 'string' ? this.atlas.aggregate.discoveries.get(id) : null;
+        if (episode && episode.question === activeContext?.intent.researchQuestion &&
+            episode.hypothesis === activeContext?.intent.hypothesis &&
+            episode.provenance.datasetFingerprint === this.atlas.datasetFingerprint &&
+            episode.provenance.datasetVersion === this.atlas.datasetVersion) {
+          activeDiscoveryId = episode.discoveryId;
+        }
+        break;
+      }
+      contextNode = contextNode.parentId ? graph.getNode(contextNode.parentId) : undefined;
+    }
     return {
+      activeDiscoveryId,
       discoveries: this.atlas.aggregate.discoveries.all(),
       latestObservation: this.atlas.observations.at(-1) ?? null,
       latestResult: this.atlas.results.at(-1) ?? null,
@@ -166,17 +195,18 @@ export class DiscoveryReasoningService {
     };
   }
 
-  ask(input: AskDiscoveryInput): DiscoveryEpisode {
+  ask(input: AskDiscoveryInput, commitIntent?: { variablesOfInterest?: readonly string[]; currentTask?: string }): DiscoveryEpisode {
     const observation = this.atlas.observations.find((entry) => entry.id === input.observationId);
     if (!observation) throw new Error(`Observation not found: ${input.observationId}`);
     if (!this.atlas.datasetFingerprint) throw new Error('A loaded dataset is required.');
-    if (observation.datasetFingerprint !== this.atlas.datasetFingerprint) {
+    if (observation.datasetFingerprint !== this.atlas.datasetFingerprint ||
+        (commitIntent && observation.datasetVersion !== this.atlas.datasetVersion)) {
       throw new Error('The notice belongs to a different dataset.');
     }
 
     const question = requiredText(input.question, 'Question');
     const discoveryId = this.idFactory('discovery');
-    const graph = this.atlas.aggregate.graph;
+    const graph = commitIntent ? this.atlas.aggregate.graph.forkForIntent() : this.atlas.aggregate.graph;
     const previousActiveId = graph.activeNodeId;
 
     if (!graph.getNode(observation.id)) {
@@ -196,11 +226,12 @@ export class DiscoveryReasoningService {
         },
       });
       if (previousActiveId && previousActiveId !== observation.id && graph.getNode(previousActiveId)) {
-        graph.connect(previousActiveId, observation.id, 'observes', this.idFactory('edge'));
+        connectIntentEdge(graph, previousActiveId, observation.id, 'observes', this.idFactory('edge'));
       }
     }
 
     const questionId = this.idFactory('question');
+    if (graph.getNode(questionId)) throw new Error('Duplicate question node identity.');
     graph.addNode({
       id: questionId,
       kind: 'question',
@@ -216,7 +247,7 @@ export class DiscoveryReasoningService {
         discoveryRole: 'question',
       },
     });
-    graph.connect(observation.id, questionId, 'motivates', this.idFactory('edge'));
+    connectIntentEdge(graph, observation.id, questionId, 'motivates', this.idFactory('edge'));
 
     const decision = this.atlas.activeRepresentationDecision;
     const episode: DiscoveryEpisode = {
@@ -247,15 +278,22 @@ export class DiscoveryReasoningService {
       },
     };
 
-    this.atlas.aggregate.discoveries.record(episode);
+    if (commitIntent) {
+      this.atlas.aggregate.commitIntentTransition({
+        kind: 'question', graph, episode, questionNodeId: questionId, ...commitIntent,
+      });
+    } else this.atlas.aggregate.discoveries.record(episode);
     return episode;
   }
 
-  hypothesise(input: HypothesiseDiscoveryInput): DiscoveryEpisode {
+  hypothesise(input: HypothesiseDiscoveryInput, commitIntent = false): DiscoveryEpisode {
     const episode = this.atlas.aggregate.discoveries.get(input.discoveryId);
     if (!episode) throw new Error(`Discovery not found: ${input.discoveryId}`);
     if (episode.validationStatus !== 'UNTESTED') {
       throw new Error('A hypothesis can only be set before validation begins.');
+    }
+    if (commitIntent && (episode.provenance.datasetFingerprint !== this.atlas.datasetFingerprint || episode.provenance.datasetVersion !== this.atlas.datasetVersion)) {
+      throw new Error('The investigation belongs to a different dataset.');
     }
     if (!episode.question?.trim()) throw new Error('Record a research question before a hypothesis.');
     if (episode.hypothesis?.trim()) throw new Error('This investigation already has a hypothesis.');
@@ -269,7 +307,8 @@ export class DiscoveryReasoningService {
 
     const hypothesis = requiredText(input.hypothesis, 'Hypothesis');
     const hypothesisId = this.idFactory('hypothesis');
-    const graph = this.atlas.aggregate.graph;
+    const graph = commitIntent ? this.atlas.aggregate.graph.forkForIntent() : this.atlas.aggregate.graph;
+    if (graph.getNode(hypothesisId)) throw new Error('Duplicate hypothesis node identity.');
     graph.addNode({
       id: hypothesisId,
       kind: 'question',
@@ -285,7 +324,7 @@ export class DiscoveryReasoningService {
         discoveryRole: 'hypothesis',
       },
     });
-    graph.connect(questionNode.id, hypothesisId, 'motivates', this.idFactory('edge'));
+    connectIntentEdge(graph, questionNode.id, hypothesisId, 'motivates', this.idFactory('edge'));
 
     const updated: DiscoveryEpisode = {
       ...episode,
@@ -293,8 +332,16 @@ export class DiscoveryReasoningService {
       validationStatus: 'UNDER_INVESTIGATION',
       explorationPath: [...episode.explorationPath, hypothesisId],
     };
-    this.atlas.aggregate.discoveries.replace(updated);
+    if (commitIntent) {
+      this.atlas.aggregate.commitIntentTransition({
+        kind: 'hypothesis', graph, episode: updated, questionNodeId: questionNode.id,
+      });
+    } else this.atlas.aggregate.discoveries.replace(updated);
     return updated;
+  }
+
+  selectDiscovery(discoveryId: string): void {
+    this.atlas.aggregate.commitIntentTransition({ kind: 'selection', discoveryId });
   }
 
   recordUnderstanding(input: RecordDiscoveryUnderstandingInput): DiscoveryEpisode {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Dataset, ColumnType } from '../src/data/Dataset.ts';
 import type { AtlasCore } from '../src/atlas/AtlasCore.ts';
 import { InvestigationAggregate } from '../src/atlas/domain/InvestigationAggregate.ts';
 import type { AnalysisResult, Finding, Observation } from '../src/atlas/types.ts';
@@ -9,20 +10,13 @@ import { NilExecutor } from '../src/interaction/nil/NilExecutor.ts';
 
 function fixture() {
   const aggregate = new InvestigationAggregate({ sessionId: 'pt5c-session', now: () => 100 });
-  aggregate.graph.addNode({
-    id: 'pt5c-session:v1',
-    kind: 'dataset_version',
-    parentId: null,
-    datasetVersion: 1,
-    datasetFingerprint: 'fp-1',
-    label: 'Initial Dataset',
-    timestamp: 1,
-  });
+  aggregate.loadDataset(new Dataset('fixture', [{ name: 'x', type: ColumnType.NUMERIC }], [{ x: 1 }, { x: 2 }]));
+  const datasetFingerprint = aggregate.analytical.getFingerprint()!;
+
 
   const observations: Observation[] = [];
   const findings: Finding[] = [];
   const results: AnalysisResult[] = [];
-  let activeContext: unknown;
   let observationId = 0;
   let findingId = 0;
 
@@ -31,7 +25,7 @@ function fixture() {
     observations,
     findings,
     results,
-    datasetFingerprint: 'fp-1',
+    datasetFingerprint,
     datasetVersion: 1,
     kernelVersion: () => 'kernel-test',
     activeRepresentationDecision: null,
@@ -42,7 +36,7 @@ function fixture() {
         notes: input.notes,
         targetIds: input.targetIds,
         tags: input.tags,
-        datasetFingerprint: 'fp-1',
+        datasetFingerprint,
         datasetVersion: 1,
       };
       observations.push(observation);
@@ -52,17 +46,16 @@ function fixture() {
       throw new Error('not used');
     },
     commitInvestigationContext: (nodeId: string, context: unknown) => {
-      activeContext = context;
       return aggregate.commitContext(nodeId, context);
     },
-    getActiveInvestigationContext: () => activeContext,
+    getActiveInvestigationContext: () => aggregate.getActiveContext(),
     getActiveNodeId: () => aggregate.graph.activeNodeId,
     recordFinding: (input: Omit<Finding, 'id' | 'timestamp' | 'datasetFingerprint' | 'datasetVersion'>) => {
       const finding: Finding = {
         ...input,
         id: `finding-${++findingId}`,
         timestamp: 200 + findingId,
-        datasetFingerprint: 'fp-1',
+        datasetFingerprint,
         datasetVersion: 1,
       };
       findings.push(finding);
@@ -86,7 +79,7 @@ function fixture() {
     now: () => 400 + generatedId,
   });
 
-  const addResult = (fingerprint = 'fp-1'): AnalysisResult => {
+  const addResult = (fingerprint = datasetFingerprint): AnalysisResult => {
     const result: AnalysisResult = {
       resultId: `result-${results.length + 1}`,
       datasetFingerprint: fingerprint,
@@ -117,7 +110,7 @@ function fixture() {
     executor,
     journey,
     addResult,
-    activeContext: () => activeContext,
+    activeContext: () => aggregate.getActiveContext(),
     dispose,
   };
 }

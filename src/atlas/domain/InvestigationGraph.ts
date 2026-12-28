@@ -216,6 +216,32 @@ export class InvestigationGraph {
     };
   }
 
+  /** Isolate edits without replaying every historical DAG edge. */
+  forkForIntent(): InvestigationGraph {
+    const prepared = new InvestigationGraph();
+    prepared._nodes = new Map(this._nodes);
+    prepared._edges = new Map(this._edges);
+    prepared._outgoingMap = new Map(Array.from(this._outgoingMap, ([id, edges]) => [id, new Set(edges)]));
+    prepared._incomingMap = new Map(Array.from(this._incomingMap, ([id, edges]) => [id, new Set(edges)]));
+    prepared._activeNodeId = this._activeNodeId;
+    return prepared;
+  }
+
+  /** Adopt a fully validated isolated graph, keeping this graph object's identity. */
+  adoptPrepared(prepared: InvestigationGraph): void {
+    if (prepared === this) return;
+    this._nodes = prepared._nodes;
+    this._edges = prepared._edges;
+    this._outgoingMap = prepared._outgoingMap;
+    this._incomingMap = prepared._incomingMap;
+    this._activeNodeId = prepared._activeNodeId;
+    prepared._nodes = new Map();
+    prepared._edges = new Map();
+    prepared._outgoingMap = new Map();
+    prepared._incomingMap = new Map();
+    prepared._activeNodeId = null;
+  }
+
   static fromJSON(json: InvestigationGraphJSON): InvestigationGraph {
     if (!json || !Array.isArray(json.nodes)) {
       throw new Error('Invalid InvestigationGraph JSON: missing nodes array');
