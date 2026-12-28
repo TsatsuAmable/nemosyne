@@ -218,17 +218,10 @@ export class NemosyneSession {
     request: DistributionEmbodimentRequestV1,
   ): Promise<DirectDistributionBindingV1 | null> {
     const binding = await this._atlas.captureDirectDistributionBinding(request);
-    if (!binding) return null;
-    const carrier = createDirectDistributionReplayCarrierV1(binding, request, {
-      datasetFingerprint: this._atlas.datasetFingerprint ?? binding.datasetFingerprint,
-      kernelVersion: this._atlas.kernelVersion() ?? binding.kernelVersion,
-    });
-    this._directDistributionBytes = serializeDirectDistributionReplayCarrierV1(carrier);
-    this._directDistributionIdentity = {
-      datasetFingerprint: carrier.binding.datasetFingerprint,
-      kernelVersion: carrier.binding.kernelVersion,
-    };
-    this._directDistributionSource = 'LIVE_ATLAS';
+    // Atlas may have turned over during the handoff. Package only its
+    // retained request, never the caller's potentially mutated object.
+    if (!binding || this._atlas.getActiveDirectDistributionCapture()?.binding !== binding) return null;
+    this._adoptAtlasDirectDistributionCapture();
     return binding;
   }
 

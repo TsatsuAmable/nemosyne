@@ -824,3 +824,159 @@ describe('FM2-WORKER recycle and hostile transport controls', () => {
     port.dispose();
   });
 });
+
+/** Hold only delivery of the first real Rust result, never its computation. */
+function heldDirectReply(fail = false) {
+  let release!: () => void;
+  let ready!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  const produced = new Promise<void>((resolve) => { ready = resolve; });
+  class HeldPort extends InlineAnalyticalPort {
+    private first = true;
+    override async execute<T>(req: AnalyticalExecutionRequest) {
+      const result = await super.execute<T>(req);
+      if (this.first && req.operation === 'directDistributionBinding') {
+        this.first = false;
+        expect(result.value).toBeTruthy();
+        ready();
+        await wait;
+        if (fail) throw new Error('Delayed kernel failure');
+      }
+      return result;
+    }
+  }
+  const atlas = new AtlasCore({ kernel: bridge });
+  const session = new NemosyneSession({ atlas });
+  atlas.loadDataset(dataset());
+  atlas.setExecutionPort(new HeldPort(bridge));
+  commitContext(atlas);
+  const changeQuestion = () => {
+    const current = atlas.getActiveInvestigationContext()!;
+    atlas.commitInvestigationContext('other-question', {
+      ...current, nodeId: 'other-question',
+      intent: { ...current.intent, researchQuestion: 'Another distribution?' },
+    });
+  };
+  return { atlas, session, produced, release, changeQuestion };
+}
+
+describe('FM2 direct result ownership', () => {
+  it.each(['question', 'return', 'reload', 'port', 'restart'] as const)(
+    'refuses a real Rust reply after %s without publishing evidence',
+    async (turnover) => {
+      const { atlas, session, produced, release, changeQuestion } = heldDirectReply();
+      try {
+        const old = atlas.compileDirectDistributionEmbodiment(params);
+        await produced;
+        if (turnover === 'question' || turnover === 'return') changeQuestion();
+        if (turnover === 'return') atlas.activateInvestigationContext('fm2-snapshot-context');
+        if (turnover === 'reload') {
+          atlas.loadDataset(dataset());
+          commitContext(atlas);
+        }
+        if (turnover === 'port') atlas.setExecutionPort(new InlineAnalyticalPort(bridge));
+        if (turnover === 'restart') {
+          const previous = atlas.generation;
+          atlas.setGeneration(previous + 1);
+          atlas.setGeneration(previous);
+        }
+        release();
+        await expect(old).rejects.toThrow();
+        expect(atlas.getActiveDirectCompileResult()).toBeUndefined();
+        expect(atlas.getActiveDirectSnapshot()).toBeUndefined();
+        expect(atlas.getActiveDirectDistributionCapture()).toBeNull();
+        expect(session.serialize().directDistributionSnapshot).toBeUndefined();
+        expect(atlas.getDirectFeedbackLinks()).toHaveLength(0);
+      } finally {
+        release();
+        atlas.dispose();
+      }
+    },
+  );
+
+  it.each(['same activation', 'return', 'late failure'] as const)(
+    'preserves newer authority after %s and out-of-order completion',
+    async (mode) => {
+      const { atlas, session, produced, release, changeQuestion } = heldDirectReply(mode === 'late failure');
+      try {
+        const old = atlas.compileDirectDistributionEmbodiment(params);
+        await produced;
+        if (mode === 'return') {
+          changeQuestion();
+          atlas.activateInvestigationContext('fm2-snapshot-context');
+        }
+        const current = await atlas.compileDirectDistributionEmbodiment(params);
+        const snapshot = atlas.getActiveDirectSnapshot();
+        const capture = atlas.getActiveDirectDistributionCapture()!;
+        const bytes = session.serialize().directDistributionSnapshot;
+        expect(bytes).toBeTypeOf('string');
+        release();
+        await expect(old).rejects.toThrow();
+        expect(atlas.getActiveDirectCompileResult()).toBe(current);
+        expect(atlas.getActiveDirectSnapshot()).toBe(snapshot);
+        expect(atlas.getActiveDirectDistributionCapture()?.binding).toBe(capture.binding);
+        expect(session.serialize().directDistributionSnapshot).toBe(bytes);
+        const recorded = atlas.recordDirectLedgerCritique({
+          investigatorId: 'researcher', targetElementId: current.plan.elements[0]!.id,
+          targetPhenomenon: 'DISTRIBUTION', critiqueKind: 'CUSTOM', note: 'Check the selected view.',
+        });
+        expect(recorded.compilation.critiqueLedger).toHaveLength(1);
+      } finally {
+        release();
+        atlas.dispose();
+      }
+    },
+  );
+
+  it('keeps a newer explicit export when an earlier preview arrives', async () => {
+    const { atlas, session, produced, release } = heldDirectReply();
+    try {
+      const old = atlas.compileDirectDistributionEmbodiment(params);
+      await produced;
+      const binding = await session.captureDirectDistributionBinding({ ...params, histogramBinCount: 5 });
+      expect(binding).toBeTruthy();
+      const bytes = session.serialize().directDistributionSnapshot;
+      release();
+      await expect(old).rejects.toThrow();
+      expect(atlas.getActiveDirectDistributionCapture()?.binding).toBe(binding);
+      expect(session.serialize().directDistributionSnapshot).toBe(bytes);
+      expect(atlas.getActiveDirectCompileResult()).toBeUndefined();
+    } finally {
+      release();
+      atlas.dispose();
+    }
+  });
+
+  it('exports the original standalone request even if its caller changes it', async () => {
+    const { atlas, session, produced, release } = heldDirectReply();
+    try {
+      const input = structuredClone(params);
+      const pending = session.captureDirectDistributionBinding(input);
+      await produced;
+      input.quantileProbabilities[1] = 0.25;
+      release();
+      expect(await pending).toBeTruthy();
+      expect(atlas.getActiveDirectDistributionCapture()?.request).toEqual(params);
+      expect(session.serialize().directDistributionSnapshot).toBeTypeOf('string');
+    } finally {
+      release();
+      atlas.dispose();
+    }
+  });
+
+  it('uses the exact request at issuance even if its arrays change', async () => {
+    const { atlas, produced, release } = heldDirectReply();
+    try {
+      const input = structuredClone(params);
+      const pending = atlas.compileDirectDistributionEmbodiment(input);
+      await produced;
+      input.quantileProbabilities[1] = 0.25;
+      release();
+      await pending;
+      expect(atlas.getActiveDirectDistributionCapture()?.request).toEqual(params);
+    } finally {
+      release();
+      atlas.dispose();
+    }
+  });
+});

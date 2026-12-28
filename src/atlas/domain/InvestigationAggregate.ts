@@ -1170,7 +1170,7 @@ export class InvestigationAggregate {
     readonly admissionOptions?: FormaAdmissionOptionsV1;
     readonly phenotype?: SpatialPhenotype;
     readonly critiqueFeedback?: readonly AttributableCritiqueV1[];
-  }): DirectEmbodimentCompileResult {
+  }, binding?: ContextBinding): DirectEmbodimentCompileResult {
     let snapshot = options?.snapshot;
     if (!snapshot && options?.analyticalEvidence) {
       snapshot = normalizeEnvelopeToSnapshot(
@@ -1203,6 +1203,7 @@ export class InvestigationAggregate {
       critiqueFeedback: options?.critiqueFeedback,
       researchMode: this.researchMode,
     });
+    if (binding) this.assertCanAdopt(binding);
     this._activeDirectCompileResult = result;
     this._activeDirectSnapshot = snapshot;
     this._activeVariantPair = undefined;
