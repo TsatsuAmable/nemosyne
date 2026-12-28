@@ -41,15 +41,27 @@ export class NilSequenceError extends Error {
  */
 export class NilExecutor {
   private readonly handlers = new Map<NilVerb, NilCommandHandler>();
+  private readonly acceptedObservers = new Map<NilVerb, (command: NilCommand) => void>();
   private readonly nextSequenceByInvestigation = new Map<string, number>();
+  private readonly inFlight = new Set<string>();
 
-  register(verb: NilVerb, handler: NilCommandHandler): () => void {
+  private assertIdle(investigationId: string): void {
+    if (this.inFlight.has(investigationId)) {
+      throw new Error(`NIL command already in progress for ${investigationId}`);
+    }
+  }
+
+  register(verb: NilVerb, handler: NilCommandHandler, onAccepted?: (command: NilCommand) => void): () => void {
     if (this.handlers.has(verb)) {
       throw new Error(`NIL handler already registered for ${verb}`);
     }
     this.handlers.set(verb, handler);
+    if (onAccepted) this.acceptedObservers.set(verb, onAccepted);
     return () => {
-      if (this.handlers.get(verb) === handler) this.handlers.delete(verb);
+      if (this.handlers.get(verb) === handler) {
+        this.handlers.delete(verb);
+        this.acceptedObservers.delete(verb);
+      }
     };
   }
 
@@ -61,24 +73,39 @@ export class NilExecutor {
     if (!Number.isSafeInteger(nextSequence) || nextSequence < 0) {
       throw new Error('nextSequence must be a non-negative safe integer');
     }
+    this.assertIdle(investigationId);
     this.nextSequenceByInvestigation.set(investigationId, nextSequence);
   }
 
   async execute(command: NilCommand): Promise<void> {
     assertNilCommand(command);
 
-    const expected = this.expectedSequence(command.investigationId);
+    const { investigationId } = command;
+    this.assertIdle(investigationId);
+    const expected = this.expectedSequence(investigationId);
     if (command.sequence !== expected) {
-      throw new NilSequenceError(command.investigationId, expected, command.sequence);
+      throw new NilSequenceError(investigationId, expected, command.sequence);
     }
 
     const handler = this.handlers.get(command.verb);
     if (!handler) throw new UnhandledNilCommandError(command.verb);
+    const observer = this.acceptedObservers.get(command.verb);
 
-    // Advance only after the semantic operation succeeds. Failed handlers leave
-    // the command replayable at the same deterministic sequence position.
-    await handler(command);
-    this.nextSequenceByInvestigation.set(command.investigationId, expected + 1);
+    // Even a synchronous handler yields at await. Keep a second command from
+    // changing the same investigation before the first observer sees it.
+    this.inFlight.add(investigationId);
+    try {
+      await handler(command);
+      this.nextSequenceByInvestigation.set(investigationId, expected + 1);
+      // Observer failure cannot undo acceptance or make a command replayable.
+      try {
+        observer?.(command);
+      } catch (error) {
+        console.error('NIL accepted-command observer failed', error);
+      }
+    } finally {
+      this.inFlight.delete(investigationId);
+    }
   }
 
   async replay(commands: readonly NilCommand[]): Promise<void> {

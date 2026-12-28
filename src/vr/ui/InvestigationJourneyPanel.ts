@@ -19,6 +19,8 @@ import type { AccessibilityOptions } from '../coordinators/types.ts';
 
 type JourneyActionId =
   | 'refresh'
+  | 'previous-discovery'
+  | 'next-discovery'
   | 'notice'
   | 'question'
   | 'hypothesis'
@@ -165,14 +167,7 @@ export class InvestigationJourneyPanel extends SpatialPanel {
   }
 
   private syncSelection(): void {
-    const discoveries = this.snapshotValue.discoveries;
-    if (
-      this.selectedDiscoveryId &&
-      discoveries.some((entry) => entry.discoveryId === this.selectedDiscoveryId)
-    ) {
-      return;
-    }
-    this.selectedDiscoveryId = discoveries.at(-1)?.discoveryId ?? null;
+    this.selectedDiscoveryId = this.snapshotValue.activeDiscoveryId;
   }
 
   refreshJourney(): void {
@@ -216,6 +211,10 @@ export class InvestigationJourneyPanel extends SpatialPanel {
 
     this.buttons = [];
     add('refresh', 'Refresh investigation', true);
+    if (this.snapshotValue.discoveries.length > 1 || (!episode && this.snapshotValue.discoveries.length > 0)) {
+      add('previous-discovery', 'Previous investigation', true);
+      add('next-discovery', 'Next investigation', true);
+    }
     add('notice', '1 | Save a notice', true);
     add('question', '2 | Ask a question', hasObservation);
     add(
@@ -397,6 +396,19 @@ export class InvestigationJourneyPanel extends SpatialPanel {
     if (id === 'refresh') {
       this.status = 'Investigation refreshed';
       this.refreshJourney();
+      return;
+    }
+
+    if (id === 'previous-discovery' || id === 'next-discovery') {
+      const discoveries = this.journey.snapshot().discoveries;
+      if (!discoveries.length) return;
+      const index = discoveries.findIndex((entry) => entry.discoveryId === this.selectedDiscoveryId);
+      const offset = id === 'previous-discovery' ? -1 : 1;
+      const target = discoveries[index < 0 ? 0 : (index + offset + discoveries.length) % discoveries.length];
+      if (target) await this.run(async () => {
+        await this.journey.selectDiscovery(target.discoveryId);
+        this.status = 'Selected investigation';
+      });
       return;
     }
 

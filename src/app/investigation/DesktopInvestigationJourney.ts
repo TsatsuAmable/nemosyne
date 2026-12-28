@@ -154,7 +154,6 @@ export function mountDesktopInvestigationJourney(
       ? `Latest notice · ${observation.notes.slice(0, 66)}${result ? ' · analytical evidence ready' : ' · use an analytical tool next'}`
       : 'Start by saving something you notice in the current dataset.';
 
-    const previous = selectedDiscoveryId ?? discoverySelect.value;
     discoverySelect.replaceChildren();
     for (const discovery of snapshot.discoveries) {
       const option = document.createElement('option');
@@ -162,12 +161,9 @@ export function mountDesktopInvestigationJourney(
       option.textContent = `${friendlyStatus(discovery.validationStatus)} · ${(discovery.question ?? discovery.notice).slice(0, 52)}`;
       discoverySelect.appendChild(option);
     }
-    if (snapshot.discoveries.length) {
-      selectedDiscoveryId = snapshot.discoveries.some((entry) => entry.discoveryId === previous)
-        ? previous
-        : snapshot.discoveries.at(-1)!.discoveryId;
-      discoverySelect.value = selectedDiscoveryId;
-    } else selectedDiscoveryId = null;
+    selectedDiscoveryId = snapshot.activeDiscoveryId;
+    discoverySelect.value = selectedDiscoveryId ?? '';
+    discoverySelect.toggleAttribute('disabled', busy || !snapshot.discoveries.length);
 
     const selected = snapshot.discoveries.find((entry) => entry.discoveryId === selectedDiscoveryId) ?? null;
     const isTerminal = Boolean(selected && !['UNTESTED', 'UNDER_INVESTIGATION'].includes(selected.validationStatus));
@@ -214,8 +210,8 @@ export function mountDesktopInvestigationJourney(
   };
 
   discoverySelect.addEventListener('change', () => {
-    selectedDiscoveryId = discoverySelect.value || null;
-    refresh();
+    const discoveryId = discoverySelect.value;
+    if (discoveryId) void run(() => options.journey.selectDiscovery(discoveryId));
   });
   noticeButton.addEventListener('click', () => void run(async () => {
     const observation = await options.journey.observe(notice.value);

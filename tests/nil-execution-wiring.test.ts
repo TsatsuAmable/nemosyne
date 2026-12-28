@@ -59,6 +59,31 @@ describe('NIL execution wiring', () => {
     expect(executor.expectedSequence('investigation-1')).toBe(0);
   });
 
+  it('reserves a sequence per investigation and releases it after a refusal', async () => {
+    const executor = new NilExecutor();
+    const { investigationId } = command(0);
+    const seen: string[] = [];
+    let refuse!: (error: Error) => void;
+    const pending = new Promise<void>((_, reject) => { refuse = reject; });
+    executor.register('SELECT', (cmd) => {
+      seen.push(cmd.investigationId);
+      return seen.length === 1 ? pending : undefined;
+    });
+
+    const first = executor.execute(command(0));
+    await expect(executor.execute(command(0))).rejects.toThrow(/in progress/);
+    expect(() => executor.resetInvestigation(investigationId, 5)).toThrow(/in progress/);
+    await executor.execute({ ...command(0), investigationId: 'other' });
+    expect(executor.expectedSequence('other')).toBe(1);
+    refuse(new Error('operation refused'));
+    await expect(first).rejects.toThrow('operation refused');
+    expect(executor.expectedSequence(investigationId)).toBe(0);
+
+    await executor.execute(command(0));
+    expect(seen).toEqual([investigationId, 'other', investigationId]);
+    expect(executor.expectedSequence(investigationId)).toBe(1);
+  });
+
   it('replays a deterministic command stream in sequence', async () => {
     const executor = new NilExecutor();
     const seen: string[] = [];

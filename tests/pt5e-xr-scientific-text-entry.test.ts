@@ -8,6 +8,7 @@ import { InvestigationJourneyPanel } from '../src/vr/ui/InvestigationJourneyPane
 
 function snapshot(): DiscoveryReasoningSnapshot {
   return {
+    activeDiscoveryId: 'discovery-1',
     discoveries: [
       {
         schemaVersion: '1.0.0',

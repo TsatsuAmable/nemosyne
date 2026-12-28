@@ -18,6 +18,7 @@ import { RepresentationState } from './RepresentationState.ts';
 import { DecisionHistory } from './DecisionHistory.ts';
 import { ResearchContext, type ResearchContextOptions } from './ResearchContext.ts';
 import { InvestigationGraph, type InvestigationNode } from './InvestigationGraph.ts';
+import type { InvestigationIntentTransition } from './InvestigationIntentTransition.ts';
 import {
   CommittedInvestigationContextLedger,
   type CommittedInvestigationContextV2,
@@ -350,6 +351,98 @@ export class InvestigationAggregate {
   commitContext(nodeId: string, context: unknown): CommittedContextActivation {
     const activation = this.contextLedger.commit(nodeId, context);
     this.graph.setActiveNode(nodeId);
+    this._invalidateActiveDirectCompilation();
+    return activation;
+  }
+
+  /**
+   * Commit a prepared discovery edit and its research meaning together.
+   * Graph/episode preparation and canonical context validation precede publication.
+   */
+  commitIntentTransition(change: InvestigationIntentTransition): CommittedContextActivation {
+    const fingerprint = this.analytical.getFingerprint();
+    const episode = change.kind === 'selection'
+      ? this.discoveries.get(change.discoveryId)
+      : change.episode;
+    if (!episode || !fingerprint || episode.provenance.datasetFingerprint !== fingerprint ||
+        episode.provenance.datasetVersion !== this.analytical.datasetVersion ||
+        episode.investigationId !== this.sessionId) {
+      throw new Error('The investigation does not belong to the current dataset and session.');
+    }
+    const graph = change.kind === 'selection' ? this.graph : change.graph;
+    const questions = graph.nodes.filter((node) => node.metadata?.discoveryId === episode.discoveryId &&
+      node.metadata?.discoveryRole === 'question');
+    const questionNode = questions[0];
+    const noticeNode = graph.getNode(episode.explorationPath[0] ?? '');
+    if (!noticeNode || noticeNode.datasetFingerprint !== fingerprint ||
+        noticeNode.datasetVersion !== this.analytical.datasetVersion ||
+        questionNode?.parentId !== noticeNode.id ||
+        !graph.getIncomingEdges(questionNode.id).some((edge) => edge.source === noticeNode.id && edge.relationship === 'motivates')) {
+      throw new Error('The research question has no current notice lineage.');
+    }
+    if (questions.length !== 1 || !questionNode || !episode.question ||
+        !episode.explorationPath.includes(questionNode.id) ||
+        questionNode.datasetFingerprint !== fingerprint ||
+        questionNode.datasetVersion !== this.analytical.datasetVersion ||
+        questionNode.metadata?.description !== episode.question ||
+        (change.kind !== 'selection' && change.questionNodeId !== questionNode.id)) {
+      throw new Error('The research question has no unique authoritative lineage.');
+    }
+    const previous = this.contextLedger.getCommitted(questionNode.id);
+    if (change.kind !== 'question' && (!previous || previous.intent.researchQuestion !== episode.question ||
+        previous.investigationId !== this.sessionId || previous.datasetFingerprint !== fingerprint)) {
+      throw new Error('The research question has no matching committed context.');
+    }
+    if (change.kind === 'selection') {
+      if (previous?.intent.hypothesis !== episode.hypothesis) {
+        throw new Error('The selected discovery hypothesis does not match its context.');
+      }
+      return this.activateContext(questionNode.id);
+    }
+    if (change.kind === 'question' && (episode.hypothesis !== undefined || previous)) {
+      throw new Error('A new discovery must start without a prior hypothesis or context.');
+    }
+    if (change.kind === 'hypothesis') {
+      const old = this.discoveries.get(episode.discoveryId);
+      const hypotheses = graph.nodes.filter((node) => node.metadata?.discoveryId === episode.discoveryId &&
+        node.metadata?.discoveryRole === 'hypothesis');
+      const hypothesis = hypotheses[0];
+      if (!old || old.hypothesis !== undefined || old.validationStatus !== 'UNTESTED' ||
+          previous?.intent.hypothesis !== undefined || !episode.hypothesis || hypotheses.length !== 1 || !hypothesis ||
+          hypothesis.parentId !== questionNode.id || hypothesis.metadata?.description !== episode.hypothesis ||
+          hypothesis.datasetFingerprint !== fingerprint || hypothesis.datasetVersion !== this.analytical.datasetVersion ||
+          !graph.getIncomingEdges(hypothesis.id).some((edge) => edge.source === questionNode.id && edge.relationship === 'motivates') ||
+          !episode.explorationPath.includes(hypothesis.id)) {
+        throw new Error('The proposed hypothesis has no valid target lineage.');
+      }
+    }
+    const publishEpisode = this.discoveries.prepareWrite(episode,
+      change.kind === 'question' ? 'record' : 'replace');
+    const inherited = change.kind === 'question' ? this.getActiveContext() : previous;
+    const intent = {
+      schemaVersion: 1 as const,
+      researchQuestion: episode.question,
+      hypothesis: episode.hypothesis,
+      variablesOfInterest: change.kind === 'question' ? change.variablesOfInterest ?? [] : previous?.intent.variablesOfInterest,
+      currentTask: change.kind === 'question' ? change.currentTask : previous?.intent.currentTask,
+    };
+    // Canonicalization and hashing are fallible; commit only after every
+    // graph and episode validation has completed. The subsequent assignments
+    // publish prepared state synchronously without invoking UI callbacks.
+    const activation = this.contextLedger.commit(questionNode.id, {
+      schemaVersion: 2,
+      nodeId: questionNode.id,
+      epistemicPurpose: inherited?.epistemicPurpose ?? 'EXPLORATORY_ABDUCTION',
+      perspective: inherited?.perspective,
+      investigationId: this.sessionId,
+      datasetFingerprint: fingerprint,
+      scopeId: inherited?.scopeId,
+      runtimeGeneration: inherited?.runtimeGeneration,
+      intent,
+    });
+    graph.setActiveNode(questionNode.id);
+    this.graph.adoptPrepared(graph);
+    publishEpisode();
     this._invalidateActiveDirectCompilation();
     return activation;
   }

@@ -347,10 +347,6 @@ export class CommittedInvestigationContextLedger {
   }
 
   commit(nodeId: string, context: unknown): CommittedContextActivation {
-    this._revision += 1;
-    CommittedInvestigationContextLedger._monotonicEpochCounter += 1;
-    this._epoch = CommittedInvestigationContextLedger._monotonicEpochCounter;
-
     const candidate = ((typeof context === 'object' && context !== null) ? context : {}) as Record<string, unknown>;
     const existingHistory = this._history.get(nodeId) ?? [];
     const canonicalInput: Record<string, unknown> = {
@@ -364,6 +360,10 @@ export class CommittedInvestigationContextLedger {
     const canonical = canonicalizeCommittedInvestigationContext(canonicalInput);
     const contextId = computeCommittedContextIdentity(canonical);
 
+    // Refused canonicalization must not consume a revision or activation.
+    this._revision += 1;
+    CommittedInvestigationContextLedger._monotonicEpochCounter += 1;
+    this._epoch = CommittedInvestigationContextLedger._monotonicEpochCounter;
     const activation: CommittedContextActivation = {
       contextId,
       nodeId: canonical.nodeId,

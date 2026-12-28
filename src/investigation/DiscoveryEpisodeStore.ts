@@ -54,6 +54,17 @@ export class DiscoveryEpisodeStore {
     this.episodesById.set(episode.discoveryId, cloneEpisode(episode));
   }
 
+  /** Validate and clone before the aggregate commits its intent transaction. */
+  prepareWrite(episode: DiscoveryEpisode, mode: 'record' | 'replace'): () => void {
+    assertDiscoveryEpisode(episode);
+    const exists = this.episodesById.has(episode.discoveryId);
+    if (exists !== (mode === 'replace')) {
+      throw new Error(`Cannot ${mode} DiscoveryEpisode: ${episode.discoveryId}`);
+    }
+    const prepared = cloneEpisode(episode);
+    return () => { this.episodesById.set(prepared.discoveryId, prepared); };
+  }
+
   reset(): void {
     this.episodesById.clear();
   }
