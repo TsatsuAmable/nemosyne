@@ -11,6 +11,8 @@ import {
   canonicalDatasetIdentityHex,
 } from '../data/DatasetIdentity.ts';
 import { AtlasCore } from '../atlas/AtlasCore.ts';
+import { InvestigationAggregate } from '../atlas/domain/InvestigationAggregate.ts';
+import type { InvestigationResumeV1 } from '../investigation/InvestigationResume.ts';
 import { GovernedEvidenceCapturePolicyRefusal } from '../atlas/MonetaEvidenceAuthority.ts';
 import type { AnalysisSpec, AtlasCoreState, ResearchContext } from '../atlas/types.ts';
 import {
@@ -72,6 +74,7 @@ export interface PortablePackageEnvironment {
 
 export interface NemosyneSessionJSON extends AtlasCoreState {
   schemaVersion: 2;
+  resume?: InvestigationResumeV1;
   savedAt: number;
   /**
    * Stable logical investigation/session identity. Optional only for backward
@@ -285,6 +288,10 @@ export class NemosyneSession {
 
   serialize(): NemosyneSessionJSON {
     const core = this._atlas.toState();
+    const resume = this._atlas.aggregate.captureResume(core);
+    if (resume && resume.sessionId !== this._sessionId) {
+      throw new Error('Local investigation resume does not match the current session identity');
+    }
     this._adoptAtlasDirectDistributionCapture();
     // The same analytical identity the governed export validates a carrier
     // against, so serialization and export cannot disagree about which dataset
@@ -300,6 +307,7 @@ export class NemosyneSession {
       schemaVersion: 2,
       savedAt: (typeof Date !== 'undefined' && Date.now) ? Date.now() : 0,
       sessionId: this._sessionId,
+      ...(resume === null ? {} : { resume }),
       datasetVersion: core.datasetVersion,
       datasetFingerprint: core.datasetFingerprint,
       originalDataset: core.originalDataset,
@@ -320,7 +328,15 @@ export class NemosyneSession {
       representationDecision: core.representationDecision,
       discoveryEpisodes: core.discoveryEpisodes,
       nilOutcomes: this._nilOutcomes.toJSON(),
-      researchContext: this._researchContext,
+      researchContext: {
+        ...this._researchContext,
+        ...(resume ? {
+          researchQuestion: resume.intent.researchQuestion,
+          hypothesis: resume.intent.hypothesis,
+          currentTask: resume.intent.currentTask,
+          variablesOfInterest: resume.intent.variablesOfInterest ? [...resume.intent.variablesOfInterest] : undefined,
+        } : {}),
+      },
       presentation: this._presentation,
       ...(evidenceReceiptSnapshot === null
         ? {}
@@ -776,7 +792,8 @@ export class NemosyneSession {
     governedOptions?: GovernedPortableExportOptions,
   ): Promise<Uint8Array> {
     const atlas = new AtlasCore({ kernel: null });
-    const session = NemosyneSession.deserialize(json, atlas);
+    const { resume: _localResume, ...portable } = json;
+    const session = NemosyneSession.deserialize(portable, atlas);
     const lastImplementationVersion = [...json.analysisResults]
       .reverse()
       .find((result) => typeof result.implementationVersion === 'string')
@@ -790,10 +807,28 @@ export class NemosyneSession {
     );
   }
 
+  private static restoredResearchContext(json: NemosyneSessionJSON): ResearchContext {
+    const intent = json.resume?.intent;
+    return {
+      ...json.researchContext,
+      ...(intent ? {
+        researchQuestion: intent.researchQuestion,
+        hypothesis: intent.hypothesis,
+        currentTask: intent.currentTask,
+        variablesOfInterest: intent.variablesOfInterest ? [...intent.variablesOfInterest] : undefined,
+      } : {}),
+    };
+  }
+
+  static validateLocalResume(json: NemosyneSessionJSON): void {
+    if (json.resume !== undefined) InvestigationAggregate.validateResume(json, json.resume, json.sessionId);
+  }
+
   loadFromJSON(json: NemosyneSessionJSON): void {
+    NemosyneSession.validateLocalResume(json);
     this._restoreEvidenceReceiptSnapshot(json);
     this._restoreDirectDistributionSnapshot(json);
-    this._atlas.restoreState(json);
+    this._atlas.restoreState(json, json.resume, json.sessionId);
     // Atlas state restoration may load the dataset and clear dataset-bound
     // direct-loop state. Rehydrate the additive Forma/lineage snapshot only
     // after that authoritative restore has completed.
@@ -813,11 +848,12 @@ export class NemosyneSession {
       entry: json.entry ?? json.presentation?.entry ?? { name: 'dataset' },
       focus: json.presentation?.focus,
     };
-    this._researchContext = json.researchContext ?? {};
+    this._researchContext = NemosyneSession.restoredResearchContext(json);
   }
 
   static deserialize(json: NemosyneSessionJSON, atlas: AtlasCore): NemosyneSession {
-    atlas.restoreState(json);
+    NemosyneSession.validateLocalResume(json);
+    atlas.restoreState(json, json.resume, json.sessionId);
     const sessionId = typeof json.sessionId === 'string' && json.sessionId.length > 0
       ? json.sessionId
       : undefined;
@@ -836,7 +872,7 @@ export class NemosyneSession {
       entry: json.entry ?? json.presentation?.entry ?? { name: 'dataset' },
       focus: json.presentation?.focus,
     };
-    session._researchContext = json.researchContext ?? {};
+    session._researchContext = NemosyneSession.restoredResearchContext(json);
     return session;
   }
 }

@@ -384,6 +384,18 @@ export class CommittedInvestigationContextLedger {
     return activation;
   }
 
+  /** Restore only a validated logical revision; all runtime authority is new. */
+  restore(nodeId: string, context: unknown, revision: number): CommittedContextActivation {
+    if (!Number.isSafeInteger(revision) || revision <= 0 || revision >= Number.MAX_SAFE_INTEGER) {
+      throw new Error('Invalid restored context revision');
+    }
+    const canonical = canonicalizeCommittedInvestigationContext(context);
+    if (canonical.nodeId !== nodeId) throw new Error('Restored context node mismatch');
+    this.reset();
+    this._revision = revision - 1;
+    return this.commit(nodeId, canonical);
+  }
+
   activate(nodeId: string, revision?: number): CommittedContextActivation {
     const history = this._history.get(nodeId);
     if (!history || history.length === 0) {

@@ -575,6 +575,8 @@ export class InvestigationJourneyPanel extends SpatialPanel {
         'Question | ' + (episode.question ?? 'not set').slice(0, 68),
         'Status | ' + friendlyStatus(episode.validationStatus),
       );
+    } else if (this.snapshotValue.discoveries.length) {
+      lines.push('Choose an investigation to continue.');
     } else if (this.snapshotValue.latestObservation) {
       lines.push('Notice | ' + this.snapshotValue.latestObservation.notes.slice(0, 68));
     }
