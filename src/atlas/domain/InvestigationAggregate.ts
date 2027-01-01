@@ -10,6 +10,7 @@
  */
 
 import { Dataset } from '../../data/Dataset.ts';
+import { AnalysisHistory } from '../../data/AnalysisHistory.ts';
 import type { InvestigationResumeV1 } from '../../investigation/InvestigationResume.ts';
 import { canonicalDatasetIdentityHex } from '../../data/DatasetIdentity.ts';
 import { canonicalJsonStringify } from '../../security/CryptoHash.ts';
@@ -43,6 +44,7 @@ import {
   computeSemanticInvestigationDigest,
   DiscoveryEpisodeStore,
   type DiscoveryEpisodeStoreSnapshot,
+  type DiscoveryEpisode,
   type NoFeasibleRepresentationRecord,
 } from '../../investigation/index.ts';
 import {
@@ -370,6 +372,9 @@ export class InvestigationAggregate {
     const episode = change.kind === 'selection'
       ? this.discoveries.get(change.discoveryId)
       : change.episode;
+    if (change.kind === 'selection' && this.restoredSelectionAvailable && episode) {
+      return this.selectRestoredDiscovery(episode);
+    }
     if (!episode || !fingerprint || episode.provenance.datasetFingerprint !== fingerprint ||
         episode.provenance.datasetVersion !== this.analytical.datasetVersion ||
         episode.investigationId !== this.sessionId) {
@@ -395,27 +400,6 @@ export class InvestigationAggregate {
       throw new Error('The research question has no unique authoritative lineage.');
     }
     const previous = this.contextLedger.getCommitted(questionNode.id);
-    if (change.kind === 'selection' && !previous && this.restoredSelectionAvailable) {
-      // A legacy checkpoint carries episodes, but not a committed selection.
-      // Only an explicit researcher choice can establish a new context, and
-      // missing epistemic purpose must not turn into a claim-bearing context.
-      const hypotheses = graph.nodes.filter(node => node.metadata?.discoveryId === episode.discoveryId &&
-        node.metadata?.discoveryRole === 'hypothesis');
-      if (episode.hypothesis === undefined ? hypotheses.length !== 0 :
-          hypotheses.length !== 1 || hypotheses[0].parentId !== questionNode.id ||
-          hypotheses[0].metadata?.description !== episode.hypothesis ||
-          hypotheses[0].datasetVersion !== this.analytical.datasetVersion ||
-          hypotheses[0].datasetFingerprint !== fingerprint ||
-          !episode.explorationPath.includes(hypotheses[0].id) ||
-          !graph.getIncomingEdges(hypotheses[0].id).some(edge => edge.source === questionNode.id && edge.relationship === 'motivates')) {
-        throw new Error('The selected discovery has no valid hypothesis lineage.');
-      }
-      return this.commitContext(questionNode.id, {
-        schemaVersion: 2, nodeId: questionNode.id, investigationId: this.sessionId,
-        datasetFingerprint: fingerprint, epistemicPurpose: 'EXPLORATORY_ABDUCTION',
-        intent: { schemaVersion: 1, researchQuestion: episode.question, hypothesis: episode.hypothesis },
-      });
-    }
     if (change.kind !== 'question' && (!previous || previous.intent.researchQuestion !== episode.question ||
         previous.investigationId !== this.sessionId || previous.datasetFingerprint !== fingerprint)) {
       throw new Error('The research question has no matching committed context.');
@@ -851,6 +835,43 @@ export class InvestigationAggregate {
     return undefined;
   }
 
+  /**
+   * Deliberate selection after restore, including legacy snapshots. Validate
+   * the chosen discovery against the same authority as checkpoint adoption,
+   * without publishing the proposed question cursor before it is validated.
+   */
+  private selectRestoredDiscovery(episode: DiscoveryEpisode): CommittedContextActivation {
+    const question = this.graph.nodes.find(node =>
+      node.metadata?.discoveryId === episode.discoveryId && node.metadata?.discoveryRole === 'question');
+    const state = this.toState();
+    if (!question || !state.investigationGraph || !state.originalDataset || !state.datasetFingerprint) {
+      throw new Error('The selected discovery has no valid restored lineage.');
+    }
+    const previous = this.contextLedger.getCommitted(question.id);
+    const record: InvestigationResumeV1 = {
+      schemaVersion: 1, sessionId: this.sessionId, discoveryId: episode.discoveryId,
+      nodeId: question.id, graphNodeId: question.id, revision: this.contextLedger.revision + 1,
+      originalDatasetFingerprint: canonicalDatasetIdentityHex(state.originalDataset),
+      workingDatasetFingerprint: state.datasetFingerprint, datasetVersion: state.datasetVersion,
+      // Missing recorded purpose must never silently promote a claim.
+      epistemicPurpose: previous?.epistemicPurpose ?? 'EXPLORATORY_ABDUCTION',
+      intent: previous?.intent ?? {
+        schemaVersion: 1, researchQuestion: episode.question, hypothesis: episode.hypothesis,
+      },
+      scopeId: previous?.scopeId, perspective: previous?.perspective,
+    };
+    const proposed = {
+      ...state,
+      investigationGraph: { ...state.investigationGraph, activeNodeId: question.id },
+    };
+    const context = InvestigationAggregate.validateResume(proposed, record, this.sessionId);
+    if (previous && previous.investigationId === this.sessionId &&
+        previous.datasetFingerprint === context.datasetFingerprint) {
+      return this.activateContext(question.id);
+    }
+    return this.commitContext(question.id, context);
+  }
+
   /** Validate only persisted meaning, using the repository's canonical dataset identity. */
   static validateResume(state: AtlasCoreState, record: InvestigationResumeV1, sessionId?: string): CommittedInvestigationContextV2 {
     const refuse = (): never => { throw new Error('Invalid local investigation resume: selection or dataset lineage mismatch'); };
@@ -888,7 +909,7 @@ export class InvestigationAggregate {
     if (!notice || question.parentId !== notice.id ||
         notice.datasetFingerprint !== question.datasetFingerprint ||
         notice.datasetVersion !== question.datasetVersion ||
-        !graph.getIncomingEdges(question.id).some(edge => edge.source === notice.id && edge.relationship === 'motivates')) refuse();
+        !graph.getIncomingEdges(question.id).some(edge => edge.source === notice.id && edge.relationship === 'motivates')) return refuse();
 
     const hypotheses = graph.nodes.filter(node => node.metadata?.discoveryRole === 'hypothesis' &&
       node.metadata?.discoveryId === episode.discoveryId);
@@ -902,43 +923,92 @@ export class InvestigationAggregate {
 
     const activeQuestion = InvestigationAggregate.questionAncestor(graph, graphNode.id);
     if (activeQuestion && activeQuestion.id !== question.id) refuse();
-    // Dataset operations may move the graph cursor away from the question.
-    // A non-question cursor is admissible only on the selected working version.
+    // The graph cursor tracks new version nodes, while redo/undo/seek can
+    // change the working fingerprint without producing a new graph node.
     if (!activeQuestion && (graphNode.kind !== 'dataset_version' ||
-        graphNode.datasetFingerprint !== record.workingDatasetFingerprint ||
-        graphNode.datasetVersion !== record.datasetVersion)) refuse();
+        graphNode.id !== `${sessionId}:v${record.datasetVersion}` ||
+        graphNode.datasetVersion !== record.datasetVersion)) return refuse();
 
     const { eventLedger, analysisResults } = state;
-    const baseline = eventLedger.find(event => event.kind === 'load');
-    if (!baseline || baseline.sessionId !== sessionId || !Number.isSafeInteger(baseline.datasetVersion) ||
-        baseline.datasetVersion < 1 || baseline.datasetVersion > record.datasetVersion ||
-        record.datasetVersion - baseline.datasetVersion > analysisResults.length ||
+    const baseline = eventLedger[0];
+    if (!baseline || baseline.kind !== 'load' || baseline.sessionId !== sessionId ||
+        !Number.isSafeInteger(baseline.datasetVersion) || baseline.datasetVersion < 1 ||
+        baseline.datasetVersion > record.datasetVersion ||
         baseline.datasetFingerprint !== record.originalDatasetFingerprint ||
         graph.getNode(`${sessionId}:v${baseline.datasetVersion}`)?.datasetFingerprint !== record.originalDatasetFingerprint) return refuse();
+
+    const resultById = new Map(analysisResults.map(result => [result.resultId, result]));
+    if (resultById.size !== analysisResults.length) return refuse();
+    const seenResults = new Set<string>();
+    // Reuse the real history cursor law, including redo-branch truncation,
+    // bounded frames and clamped seek. No analytical operation is executed
+    // here and the persisted, cached analysisHistory is never trusted.
+    const history = new AnalysisHistory();
+    let version = baseline.datasetVersion;
     let fingerprint = record.originalDatasetFingerprint;
-    for (let version = baseline.datasetVersion + 1; version <= record.datasetVersion; version++) {
-      const node = graph.getNode(`${sessionId}:v${version}`);
-      const op = node?.parentId ? graph.getNode(node.parentId) : undefined;
-      const matching = analysisResults.filter(result => result.datasetVersion === version &&
-        result.spec.datasetVersion === version - 1 && result.spec.datasetFingerprint === fingerprint &&
-        op?.id === `${sessionId}:${result.resultId}`);
-      const result = matching[0];
-      if (matching.length !== 1 || !node || !op || op.parentId !== `${sessionId}:v${version - 1}` ||
-          node.datasetFingerprint !== result.datasetFingerprint ||
-          op.datasetFingerprint !== result.datasetFingerprint ||
-          canonicalDatasetIdentityHex(result.dataset) !== result.datasetFingerprint ||
-          !graph.getIncomingEdges(node.id).some(edge => edge.source === op.id && edge.relationship === 'produces') ||
-          !graph.getIncomingEdges(op.id).some(edge => edge.source === op.parentId && edge.relationship === 'motivates') ||
-          !eventLedger.some(event => event.kind === 'analysis' && event.sessionId === sessionId &&
-            event.result?.resultId === result.resultId && event.datasetVersion === version &&
-            event.datasetFingerprint === result.datasetFingerprint &&
-            event.result.datasetFingerprint === result.datasetFingerprint &&
-            canonicalJsonStringify(event.result.spec) === canonicalJsonStringify(result.spec))) refuse();
-      fingerprint = result.datasetFingerprint;
+    let noticeValidated = false;
+
+    for (const event of eventLedger.slice(1)) {
+      if (event.kind === 'load') return refuse();
+      if ((event.kind === 'analysis' && event.result) || event.kind === 'reset') {
+        const nextVersion = version + 1;
+        const node = graph.getNode(`${sessionId}:v${nextVersion}`);
+        const op = node?.parentId ? graph.getNode(node.parentId) : undefined;
+        if (event.sessionId !== sessionId || event.datasetVersion !== nextVersion ||
+            !node || !op || node.datasetVersion !== nextVersion || op.datasetVersion !== nextVersion ||
+            node.datasetFingerprint !== event.datasetFingerprint || op.datasetFingerprint !== event.datasetFingerprint ||
+            op.parentId !== `${sessionId}:v${version}` ||
+            !graph.getIncomingEdges(node.id).some(edge => edge.source === op.id && edge.relationship === 'produces') ||
+            !graph.getIncomingEdges(op.id).some(edge => edge.source === op.parentId && edge.relationship === 'motivates')) return refuse();
+
+        if (event.kind === 'analysis' && event.result) {
+          const result = resultById.get(event.result.resultId);
+          if (!result || seenResults.has(result.resultId) || result.datasetVersion !== nextVersion ||
+              result.spec.datasetVersion !== version || result.spec.datasetFingerprint !== fingerprint ||
+              op.id !== `${sessionId}:${result.resultId}` || op.operation !== result.spec.operation.op ||
+              result.datasetFingerprint !== event.datasetFingerprint ||
+              event.result.datasetFingerprint !== result.datasetFingerprint ||
+              canonicalDatasetIdentityHex(result.dataset) !== result.datasetFingerprint ||
+              canonicalDatasetIdentityHex(event.result.dataset) !== result.datasetFingerprint ||
+              canonicalJsonStringify(event.result.spec) !== canonicalJsonStringify(result.spec) ||
+              canonicalJsonStringify(event.command) !== canonicalJsonStringify(result.spec)) return refuse();
+          seenResults.add(result.resultId);
+          history.pushReference(result.spec.label ?? result.spec.operation.op,
+            { datasetVersion: version, datasetFingerprint: fingerprint },
+            { datasetVersion: nextVersion, datasetFingerprint: result.datasetFingerprint });
+        } else {
+          if (op.operation !== 'reset' || event.datasetFingerprint !== record.originalDatasetFingerprint ||
+              !('op' in event.command) || event.command.op !== 'reset') return refuse();
+          history.pushReference('reset',
+            { datasetVersion: version, datasetFingerprint: fingerprint },
+            { datasetVersion: nextVersion, datasetFingerprint: event.datasetFingerprint });
+        }
+        version = nextVersion;
+        fingerprint = event.datasetFingerprint;
+      } else if (event.kind === 'undo' || event.kind === 'redo' || event.kind === 'seek') {
+        if (event.sessionId !== sessionId || event.datasetVersion !== version ||
+            !('op' in event.command) || event.command.op !== event.kind) return refuse();
+        const index = 'index' in event.command ? event.command.index : undefined;
+        const target = event.kind === 'undo' ? history.moveUndoReference()
+          : event.kind === 'redo' ? history.moveRedoReference()
+          : typeof index === 'number' && Number.isSafeInteger(index) ? history.moveSeekReference(index) : null;
+        if (!target || event.datasetFingerprint !== target.datasetFingerprint) return refuse();
+        fingerprint = target.datasetFingerprint;
+      } else if (event.kind === 'observation' && event.observationEntity?.id === notice.id) {
+        // A question can be authored after undo/seek at a newer logical
+        // version but an older content fingerprint. Validate against the
+        // actual notice event's position, not the latest graph node label.
+        if (noticeValidated || event.sessionId !== sessionId ||
+            event.datasetVersion !== version || event.datasetFingerprint !== fingerprint ||
+            notice.datasetVersion !== version || notice.datasetFingerprint !== fingerprint ||
+            event.observationEntity.datasetVersion !== version ||
+            event.observationEntity.datasetFingerprint !== fingerprint ||
+            event.observationEntity.notes !== episode.notice) return refuse();
+        noticeValidated = true;
+      }
     }
-    const versionNode = graph.getNode(`${sessionId}:v${question.datasetVersion}`);
-    if (fingerprint !== record.workingDatasetFingerprint || question.datasetVersion > record.datasetVersion ||
-        !versionNode || versionNode.datasetFingerprint !== question.datasetFingerprint) refuse();
+    if (!noticeValidated || seenResults.size !== analysisResults.length ||
+        version !== record.datasetVersion || fingerprint !== record.workingDatasetFingerprint) return refuse();
 
     const context = canonicalizeCommittedInvestigationContext({
       schemaVersion: 2,
@@ -1051,7 +1121,7 @@ export class InvestigationAggregate {
     const version = state.datasetVersion ?? 0;
     const validatedGraph = state.investigationGraph?.nodes?.length
       ? InvestigationGraph.fromJSON(state.investigationGraph) : null;
-    if (resume !== undefined) InvestigationAggregate.validateResume(state, resume, resume.sessionId);
+    if (resume !== undefined) InvestigationAggregate.validateResume(state, resume, sessionId ?? resume?.sessionId);
     this.contextLedger.reset();
     this._resetDatasetBoundState();
 

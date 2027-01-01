@@ -208,7 +208,7 @@ export class InvestigationContinuityController {
 
   async recoverAutosave(): Promise<boolean> {
     if (this.sessions.hasSession && !(await this.sessions.hasSession(AUTOSAVE_ID))) return false;
-    const previous = this.safeCaptureCurrent();
+    const previous = this.sessions.restoresWithRollback ? null : this.safeCaptureCurrent();
     const restored = await this.sessions.restoreAutoSave();
     if (restored === true) return true;
     if (previous) {

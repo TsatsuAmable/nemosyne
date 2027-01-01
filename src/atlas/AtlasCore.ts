@@ -2428,7 +2428,7 @@ export class AtlasCore {
   }
 
   restoreState(state: AtlasCoreState, resume?: import('../investigation/InvestigationResume.ts').InvestigationResumeV1, sessionId?: string): void {
-    if (resume !== undefined) InvestigationAggregate.validateResume(state, resume, resume.sessionId);
+    if (resume !== undefined) InvestigationAggregate.validateResume(state, resume, sessionId ?? resume?.sessionId);
     this._clearRuntimeIssuedDirectSnapshots();
     this._aggregate.restoreState(state, (handle) => this._analytics.destroyDataset(handle), resume, sessionId);
     this._markDatasetReplacement();

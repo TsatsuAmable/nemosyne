@@ -7,6 +7,7 @@ import type { SessionStore } from '../src/data/SessionStore.ts';
 import { WorldTopics } from '../src/utils/EventBus.ts';
 import { makeKernelMockBridge } from './helpers/kernelMock.ts';
 import { DiscoveryReasoningService } from '../src/app/investigation/DiscoveryReasoningService.ts';
+import { InvestigationContinuityController } from '../src/app/investigation/InvestigationContinuityController.ts';
 import { InvestigationJourneyController } from '../src/app/investigation/InvestigationJourneyController.ts';
 import { bindInvestigationJourneyNilRuntime } from '../src/app/investigation/InvestigationJourneyNilRuntime.ts';
 import { NilExecutor } from '../src/interaction/nil/NilExecutor.ts';
@@ -166,6 +167,22 @@ describe('RF-062E production session path', () => {
       expect((await store.loadSession('autosave'))?.resume).toMatchObject({ discoveryId: a });
       await expect(world.sessionController.restoreAutoSave()).resolves.toBe(true);
       expect(reasoning.snapshot().activeDiscoveryId).toBe(a);
+      const beforeRefusal = world.atlas.getActiveContextBinding();
+      const validAutosave = await store.loadSession('autosave');
+      expect(validAutosave?.resume).toBeDefined();
+      const badAutosave = structuredClone(validAutosave!);
+      badAutosave.resume = { ...(badAutosave.resume as Record<string, unknown>), discoveryId: b };
+      await store.saveSession('autosave', badAutosave);
+      const continuity = new InvestigationContinuityController({
+        sessionController: world.sessionController,
+        verifyPortableInvestigation: async () => { throw new Error('Not a portable recovery'); },
+      });
+      const presentationCalls = restore.mock.calls.length;
+      await expect(continuity.recoverAutosave()).resolves.toBe(false);
+      expect(world.atlas.getActiveContextBinding()).toEqual(beforeRefusal);
+      expect(reasoning.snapshot().activeDiscoveryId).toBe(a);
+      expect(restore).toHaveBeenCalledTimes(presentationCalls);
+
     } finally {
       dispose();
     }

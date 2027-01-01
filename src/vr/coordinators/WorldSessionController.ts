@@ -93,10 +93,10 @@ export class WorldSessionController {
   async saveSessionChecked(id: string = 'manual'): Promise<boolean> {
     const generation = this.generation;
     if (!this.isCurrent(generation)) return false;
-    const snapshot = this.snapshotCurrentSession();
-    if (!snapshot) return false;
     let pending: Promise<void> | undefined;
     try {
+      const snapshot = this.snapshotCurrentSession();
+      if (!snapshot) return false;
       pending = this.getSessionStore().saveSession(
         id,
         snapshot as unknown as Parameters<SessionStoreLike['saveSession']>[1],
