@@ -149,6 +149,7 @@ export const WASM_TESTS = [
   // execution paths, retaining generation/fingerprint and refusing shortcuts.
   'tests/fm2-worker-direct-distribution-wasm.test.ts',
   'tests/intent-target-atomicity-wasm.test.ts',
+  'tests/investigation-resume-wasm.test.ts',
   // FM2-REPLAY: persisted direct-use carrier must reproduce the exact Rust
   // source through export, restore, and real-WASM replay.
   'tests/fm2-replay-governed-direct-distribution-wasm.test.ts',

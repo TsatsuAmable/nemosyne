@@ -2427,9 +2427,10 @@ export class AtlasCore {
     return this._aggregate.graph.activeNodeId;
   }
 
-  restoreState(state: AtlasCoreState): void {
+  restoreState(state: AtlasCoreState, resume?: import('../investigation/InvestigationResume.ts').InvestigationResumeV1, sessionId?: string): void {
+    if (resume !== undefined) InvestigationAggregate.validateResume(state, resume, resume.sessionId);
     this._clearRuntimeIssuedDirectSnapshots();
-    this._aggregate.restoreState(state, (handle) => this._analytics.destroyDataset(handle));
+    this._aggregate.restoreState(state, (handle) => this._analytics.destroyDataset(handle), resume, sessionId);
     this._markDatasetReplacement();
     this._setWorkerPayloadFromDataset(this._aggregate.analytical.currentNullable);
     this._executionPort?.supersede({

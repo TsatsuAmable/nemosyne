@@ -1,9 +1,9 @@
 import { Dataset } from '../../data/Dataset.ts';
 import type { SessionStoreLike } from '../../data/SessionStore.ts';
 import type { DatasetJSON, EncodingMapping } from '../../data/types.ts';
-import type {
+import {
   NemosyneSession,
-  NemosyneSessionJSON,
+  type NemosyneSessionJSON,
 } from '../../session/NemosyneSession.ts';
 import { VaultArchiveStore } from '../../session/VaultArchiveStore.ts';
 import { WorldTopics } from '../../utils/EventBus.ts';
@@ -49,6 +49,10 @@ export class WorldSessionController {
   private sessionAutoSaveTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
   private generation = 0;
+  private restoring = false;
+  private recoveryBlocked = false;
+  private readonly pendingSaves = new Set<Promise<void>>();
+  readonly restoresWithRollback = true;
 
   /** Vault archive store for managing frozen investigation snapshots (P1-U6). */
   readonly archiveStore: VaultArchiveStore;
@@ -69,7 +73,7 @@ export class WorldSessionController {
 
   /** Refresh live presentation state and return a self-contained current-session snapshot. */
   snapshotCurrentSession(): Record<string, unknown> | null {
-    if (!this.isCurrent(this.generation)) return null;
+    if (!this.isCurrent(this.generation) || this.restoring || this.recoveryBlocked) return null;
     const presentation = this.presentation.capture();
     if (!presentation) return null;
     this.session.setPresentation(presentation);
@@ -91,17 +95,22 @@ export class WorldSessionController {
     if (!this.isCurrent(generation)) return false;
     const snapshot = this.snapshotCurrentSession();
     if (!snapshot) return false;
+    let pending: Promise<void> | undefined;
     try {
-      await this.getSessionStore().saveSession(
+      pending = this.getSessionStore().saveSession(
         id,
         snapshot as unknown as Parameters<SessionStoreLike['saveSession']>[1],
       );
+      this.pendingSaves.add(pending);
+      await pending;
     } catch (error) {
       if (this.isCurrent(generation)) {
         const message = error instanceof Error ? error.message : String(error);
         this.reportPersistenceUnavailable(`Investigation save failed: ${message}`);
       }
       throw error;
+    } finally {
+      if (pending) this.pendingSaves.delete(pending);
     }
     if (!this.isCurrent(generation)) return false;
     this.log('log', `Session saved: ${id}`);
@@ -143,7 +152,58 @@ export class WorldSessionController {
     sessionJson: NemosyneSessionJSON,
     generation: number,
   ): Promise<boolean> {
-    if (!this.isCurrent(generation)) return false;
+    if (!this.isCurrent(generation) || this.restoring) return false;
+    // Refuse inconsistent local meaning before the production dataset loader
+    // can reset a valid investigation or its representation.
+    NemosyneSession.validateLocalResume(sessionJson);
+    if (!sessionJson.originalDataset) {
+      this.log('warn', 'Session snapshot has no dataset');
+      return false;
+    }
+    const previous = this.snapshotCurrentSession() as unknown as NemosyneSessionJSON | null;
+    this.restoring = true;
+    if (this.sessionAutoSaveTimer) {
+      clearTimeout(this.sessionAutoSaveTimer);
+      this.sessionAutoSaveTimer = null;
+    }
+    try {
+      // Let previously admitted writes finish before any dataset turnover.
+      // They contain a complete old snapshot, not an intermediate transition.
+      await Promise.allSettled([...this.pendingSaves]);
+      if (!this.isCurrent(generation)) return false;
+      const restored = await this.applySnapshot(sessionJson, generation);
+      if (!restored && this.isCurrent(generation)) throw new Error('Session restore did not complete');
+      if (restored) this.recoveryBlocked = false;
+      return restored;
+    } catch (error) {
+      if (this.isCurrent(generation)) {
+        try {
+          if (!previous || !await this.applySnapshot(previous, generation)) {
+            throw new Error('No previous valid investigation could be restored', { cause: error });
+          }
+        } catch (rollbackError) {
+          // Never let a partially restored surface overwrite the last good
+          // checkpoint. Recover logical authority where possible, but report
+          // the failure and keep persistence blocked until a valid restore.
+          this.recoveryBlocked = true;
+          if (previous) {
+            try { this.session.loadFromJSON(previous); } catch { /* report recovery failure below */ }
+          }
+          this.reportPersistenceUnavailable(
+            `Session restore failed (${String(error)}); recovery failed (${String(rollbackError)})`,
+          );
+        }
+      }
+      throw error;
+    } finally {
+      this.restoring = false;
+    }
+  }
+
+  private async applySnapshot(
+    sessionJson: NemosyneSessionJSON,
+    generation: number,
+  ): Promise<boolean> {
     const originalDataset = (sessionJson.originalDataset as unknown as DatasetJSON | null) ?? null;
     if (!originalDataset) {
       this.log('warn', 'Session snapshot has no dataset');
@@ -199,7 +259,7 @@ export class WorldSessionController {
   }
 
   requestAutoSave(): void {
-    if (!this.isCurrent(this.generation)) return;
+    if (!this.isCurrent(this.generation) || this.restoring || this.recoveryBlocked) return;
     if (this.sessionAutoSaveTimer) clearTimeout(this.sessionAutoSaveTimer);
     this.sessionAutoSaveTimer = setTimeout(() => this.saveSession('autosave'), 2000);
   }

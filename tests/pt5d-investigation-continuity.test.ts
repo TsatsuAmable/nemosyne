@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { strFromU8, strToU8 } from 'fflate';
 import { AtlasCore } from '../src/atlas/AtlasCore.ts';
 import { Dataset } from '../src/data/Dataset.ts';
+import { DiscoveryReasoningService } from '../src/app/investigation/DiscoveryReasoningService.ts';
 import {
   InvestigationContinuityController,
   type ContinuitySessionController,
@@ -162,6 +163,36 @@ describe('PT5D investigation continuity', () => {
       settings: { reducedMotion: false, productAnalytics: false },
     });
     expect(f.restoreSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps local resume out of historical portable files and refuses injected resume authority', async () => {
+    const atlas = new AtlasCore({ sessionId: 'local-resume' });
+    atlas.loadDataset(Dataset.fromJSON({
+      name: 'local-resume', topology: 'TABULAR',
+      columns: [{ name: 'value', type: 'float', values: [1, 2, 3] }],
+    }));
+    const notice = atlas.recordObservation('Notice');
+    const reasoning = new DiscoveryReasoningService(atlas);
+    const a = reasoning.ask({ observationId: notice.id, question: 'A question' }, {});
+    reasoning.hypothesise({ discoveryId: a.discoveryId, hypothesis: 'A hypothesis' }, true);
+    const source = new NemosyneSession({ atlas }).serialize();
+    expect(source.resume?.discoveryId).toBe(a.discoveryId);
+    const f = fixture(source);
+    const bytes = await f.controller.exportCurrent();
+    const payload = NemosynePackageManager.unpack(bytes);
+    const embedded = JSON.parse(strFromU8(payload.extraFiles!['continuity/session-v2.json']!)) as NemosyneSessionJSON;
+    expect(embedded).not.toHaveProperty('resume');
+    expect((await f.controller.openPortable(bytes)).reopened).toBe(true);
+
+    const injected = { ...embedded, resume: source.resume };
+    payload.extraFiles = {
+      ...payload.extraFiles,
+      'continuity/session-v2.json': strToU8(JSON.stringify(injected)),
+    };
+    f.restoreSnapshot.mockClear();
+    await expect(f.controller.openPortable(NemosynePackageManager.pack(payload))).rejects.toThrow(/local investigation resume authority/);
+    expect(f.restoreSnapshot).not.toHaveBeenCalled();
+    atlas.dispose();
   });
 
   it('refuses a tampered embedded session snapshot even when the package replay verifier reports success', async () => {

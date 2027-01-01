@@ -22,6 +22,7 @@ export interface ContinuitySessionController {
   saveSessionChecked?(id?: string): Promise<boolean>;
   hasSession?(id: string): Promise<boolean>;
   restoreSnapshot(snapshot: NemosyneSessionJSON): Promise<boolean>;
+  readonly restoresWithRollback?: boolean;
   restoreAutoSave(): Promise<unknown>;
   archiveStore: Pick<
     VaultArchiveStore,
@@ -272,9 +273,12 @@ export class InvestigationContinuityController {
   }
 
   private async exportSnapshot(snapshot: NemosyneSessionJSON): Promise<Uint8Array> {
+    // Local resume is not an authenticated part of the historical portable
+    // format. It must not travel in the embedded workspace entry either.
+    const { resume: _localResume, ...portable } = snapshot;
     const liveKernelVersion = this.currentKernelVersion();
     const baseArchive = await NemosyneSession.exportPortableSnapshot(
-      snapshot,
+      portable,
       this.environment(),
       liveKernelVersion ?? undefined,
       snapshot.directDistributionSnapshot
@@ -284,7 +288,7 @@ export class InvestigationContinuityController {
     const payload = NemosynePackageManager.unpack(baseArchive);
     payload.extraFiles = {
       ...(payload.extraFiles ?? {}),
-      [CONTINUITY_SNAPSHOT_PATH]: strToU8(JSON.stringify(snapshot)),
+      [CONTINUITY_SNAPSHOT_PATH]: strToU8(JSON.stringify(portable)),
     };
     return NemosynePackageManager.pack(payload);
   }
@@ -300,6 +304,9 @@ export class InvestigationContinuityController {
       throw new Error('The resumable workspace entry is not valid JSON.');
     }
     const snapshot = asSnapshot(parsed);
+    if ('resume' in snapshot) {
+      throw new Error('A portable workspace cannot assert local investigation resume authority.');
+    }
 
     if (snapshot.sessionId !== manifest.sessionId) {
       throw new Error('The resumable workspace belongs to a different investigation session.');
@@ -350,7 +357,7 @@ export class InvestigationContinuityController {
     target: NemosyneSessionJSON,
     sourceLabel: string,
   ): Promise<void> {
-    const previous = this.safeCaptureCurrent();
+    const previous = this.sessions.restoresWithRollback ? null : this.safeCaptureCurrent();
     try {
       const restored = await this.sessions.restoreSnapshot(target);
       if (!restored) throw new Error(`The ${sourceLabel} could not be restored.`);

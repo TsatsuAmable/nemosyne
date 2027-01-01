@@ -6,6 +6,10 @@ import { getSampleDataset } from '../src/data/SampleDatasets.ts';
 import type { SessionStore } from '../src/data/SessionStore.ts';
 import { WorldTopics } from '../src/utils/EventBus.ts';
 import { makeKernelMockBridge } from './helpers/kernelMock.ts';
+import { DiscoveryReasoningService } from '../src/app/investigation/DiscoveryReasoningService.ts';
+import { InvestigationJourneyController } from '../src/app/investigation/InvestigationJourneyController.ts';
+import { bindInvestigationJourneyNilRuntime } from '../src/app/investigation/InvestigationJourneyNilRuntime.ts';
+import { NilExecutor } from '../src/interaction/nil/NilExecutor.ts';
 
 // This jsdom lane deliberately has no ambient WASM initialization. Keep the
 // production representation path intact while supplying its governed layout
@@ -102,4 +106,69 @@ describe('RF-062E production session path', () => {
     expect(world.atlas.results).toEqual(before.analysisResults);
     expect(await world.atlas.computeDigest()).toBe(digestBefore);
   });
+  it('rolls back a failed local restore and fences pending and staged checkpoint writes', async () => {
+    world = new World();
+    world.atlas.setKernel(makeKernelMockBridge(), 0x3c07);
+    const sample = getSampleDataset('sales-table')!;
+    await world.loadDataset({
+      name: sample.label, topology: sample.topology, dataset: sample.dataset, maxDepth: sample.depth,
+    });
+    const store = new MemorySessionStore();
+    world.sessionStore = store as unknown as SessionStore;
+    const reasoning = new DiscoveryReasoningService(world.atlas);
+    const executor = new NilExecutor();
+    const dispose = bindInvestigationJourneyNilRuntime(executor, world.atlas, reasoning);
+    const journey = new InvestigationJourneyController({ executor, reasoning, investigationId: () => world!.atlas.sessionId });
+    try {
+      const notice = await journey.observe('T03 notice');
+      const a = await journey.ask(notice.id, 'Same label?');
+      await journey.hypothesise(a, 'Hypothesis A');
+      const old = world.atlas.getActiveContextBinding()!;
+      await world.saveSession('manual');
+      const manual = await store.loadSession('manual');
+      const b = await journey.ask(notice.id, 'Same label?');
+      await journey.hypothesise(b, 'Hypothesis B');
+
+      let finishWrite!: () => void;
+      const writeGate = new Promise<void>(resolve => { finishWrite = resolve; });
+      const originalSave = store.saveSession.bind(store);
+      const save = vi.spyOn(store, 'saveSession').mockImplementationOnce(async (id, snapshot) => {
+        await writeGate;
+        await originalSave(id, snapshot);
+      });
+      const priorWrite = world.sessionController.saveSessionChecked('autosave');
+      const load = vi.spyOn(world.loadDatasetUseCase, 'execute');
+      const restore = vi.spyOn(world.presentationSnapshotPort, 'restore').mockRejectedValueOnce(new Error('Injected late presentation failure'));
+      world.sessionController.requestAutoSave();
+      const failed = world.loadSession('manual');
+      const failure = expect(failed).rejects.toThrow('Injected late presentation failure');
+      // Wait for restore ownership; the dataset loader must not start while an
+      // admitted write is pending, and a newer write cannot capture staging.
+      await vi.waitFor(() => expect(world!.sessionController.snapshotCurrentSession()).toBeNull());
+      expect(load).not.toHaveBeenCalled();
+      await expect(world.sessionController.saveSessionChecked('autosave')).resolves.toBe(false);
+      finishWrite();
+      await expect(priorWrite).resolves.toBe(true);
+      await failure;
+      expect(restore).toHaveBeenCalledTimes(2);
+      expect(reasoning.snapshot().activeDiscoveryId).toBe(b);
+      expect(world.atlas.getActiveInvestigationContext()?.intent.hypothesis).toBe('Hypothesis B');
+      expect(await store.loadSession('manual')).toEqual(manual);
+      expect(save).toHaveBeenCalledTimes(1);
+      const saved = await store.loadSession('autosave');
+      expect(saved?.resume).toMatchObject({ discoveryId: b });
+
+      await expect(world.loadSession('manual')).resolves.toBe(true);
+      expect(reasoning.snapshot().activeDiscoveryId).toBe(a);
+      expect(world.atlas.getActiveInvestigationContext()?.intent.hypothesis).toBe('Hypothesis A');
+      expect(world.atlas.aggregate.canAdopt(old)).toBe(false);
+      await expect(world.sessionController.saveSessionChecked('autosave')).resolves.toBe(true);
+      expect((await store.loadSession('autosave'))?.resume).toMatchObject({ discoveryId: a });
+      await expect(world.sessionController.restoreAutoSave()).resolves.toBe(true);
+      expect(reasoning.snapshot().activeDiscoveryId).toBe(a);
+    } finally {
+      dispose();
+    }
+  });
+
 });

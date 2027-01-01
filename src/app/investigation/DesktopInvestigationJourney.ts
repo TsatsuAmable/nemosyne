@@ -155,6 +155,13 @@ export function mountDesktopInvestigationJourney(
       : 'Start by saving something you notice in the current dataset.';
 
     discoverySelect.replaceChildren();
+    if (snapshot.discoveries.length && !snapshot.activeDiscoveryId) {
+      const choose = document.createElement('option');
+      choose.value = '';
+      choose.textContent = 'Choose an investigation to continue';
+      choose.disabled = true;
+      discoverySelect.appendChild(choose);
+    }
     for (const discovery of snapshot.discoveries) {
       const option = document.createElement('option');
       option.value = discovery.discoveryId;
@@ -176,7 +183,7 @@ export function mountDesktopInvestigationJourney(
 
     evidence.replaceChildren();
     if (!selected) {
-      evidence.textContent = 'No investigation yet.';
+      evidence.textContent = snapshot.discoveries.length ? 'Choose an investigation before compiling its research intent.' : 'No investigation yet.';
       return;
     }
     for (const text of [

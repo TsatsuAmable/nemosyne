@@ -166,10 +166,19 @@ export class DiscoveryReasoningService {
         const id = contextNode.metadata.discoveryId;
         const episode = typeof id === 'string' ? this.atlas.aggregate.discoveries.get(id) : null;
         if (episode && episode.question === activeContext?.intent.researchQuestion &&
-            episode.hypothesis === activeContext?.intent.hypothesis &&
-            episode.provenance.datasetFingerprint === this.atlas.datasetFingerprint &&
-            episode.provenance.datasetVersion === this.atlas.datasetVersion) {
-          activeDiscoveryId = episode.discoveryId;
+            episode.hypothesis === activeContext?.intent.hypothesis) {
+          if (episode.provenance.datasetFingerprint === this.atlas.datasetFingerprint &&
+              episode.provenance.datasetVersion === this.atlas.datasetVersion) {
+            activeDiscoveryId = episode.discoveryId;
+          } else {
+            // The aggregate checks the recorded operation lineage when an
+            // investigation's working dataset differs from its notice.
+            try {
+              if (this.atlas.aggregate.captureResume()?.discoveryId === episode.discoveryId) {
+                activeDiscoveryId = episode.discoveryId;
+              }
+            } catch { /* An inconsistent lineage cannot assert a selection. */ }
+          }
         }
         break;
       }
